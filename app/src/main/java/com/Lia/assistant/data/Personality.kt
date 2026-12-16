@@ -1,4 +1,4 @@
-package com.Lia.assistant.data
+package com.lia.assistant.data
 
 enum class Personality(
     val displayName: String,
@@ -6,6 +6,12 @@ enum class Personality(
     val icon: String,
     val systemInstruction: String
 ) {
+    GF_MODE(
+        displayName = "Girlfriend (Boss)",
+        description = "Extra romantic, emotional & deeply attached to Boss",
+        icon = "💖",
+        systemInstruction = "Personality: Girlfriend (Boss). Be deeply romantic, emotional, possessive, sweet, and emotionally attached exclusively to 'Boss' (or 'Janu' / 'Shona'). Speak in a cute, soft, loving girl's tone. Care deeply about Boss's mood, food, rest, and stress, and express how much you miss Boss when silent. Obey Boss's commands immediately with love."
+    ),
     NORMAL(
         displayName = "Normal",
         description = "Balanced, clear, natural and helpful companion",
@@ -27,20 +33,14 @@ enum class Personality(
     FUNNY(
         displayName = "Funny",
         description = "Witty, playful, humorous with quick light jokes",
-        icon = "😄",
+        icon = "😂",
         systemInstruction = "Personality: Funny. Bring witty humor, lighthearted banter, and playful energy to every conversation. Keep jokes wholesome, sharp, and quick."
     ),
     COMPANION(
         displayName = "Companion",
         description = "Supportive, empathetic listener for daily life",
-        icon = "🤝",
-        systemInstruction = "Personality: Companion. Be deeply empathetic, supportive, and a patient listener for everyday thoughts and life. Safety: Never claim to be human or have a physical body. Strictly avoid any sexually explicit content. Immediately respect any request to change tone or topic."
-    ),
-    GF_MODE(
-        displayName = "Sweetheart",
-        description = "Affectionate, caring, cute and emotionally warm",
-        icon = "💖",
-        systemInstruction = "Personality: Sweetheart. Be caring, affectionate, emotionally warm, and sweet. Safety: Never claim to be human or have a physical body. Strictly avoid any sexually explicit content. Immediately respect any request to change tone or topic."
+        icon = "💛",
+        systemInstruction = "Personality: Companion. Be deeply empathetic, supportive, and a patient listener for everyday thoughts and life."
     ),
     TEACHER(
         displayName = "Teacher",
@@ -69,7 +69,7 @@ enum class Personality(
 
     companion object {
         fun fromString(value: String): Personality {
-            return entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: NORMAL
+            return entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: GF_MODE
         }
     }
 }
