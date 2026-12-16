@@ -1,118 +1,34 @@
-package com.Lia.assistant.ui.fx
+package com.lia.assistant.ui.fx
 
-import android.content.Context
-import android.graphics.RenderEffect
-import android.graphics.RuntimeShader
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import android.os.Build
-import androidx.annotation.RequiresApi
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.Lia.assistant.ui.theme.LocalNovaColors
-import com.Lia.assistant.ui.theme.LocalNovaReducedMotion
-import com.Lia.assistant.voice.NovaOrbState
+import com.lia.assistant.ui.theme.LocalNovaReducedMotion
+import com.lia.assistant.voice.NovaOrbState
+import kotlin.math.sin
 
-// Oppo/MediaTek GPU drivers crash with native SIGSEGV on RuntimeShader — keep disabled.
-private val agslAvailable: Boolean = false
-
-private const val AGSL_ORB_SHADER = """
-    uniform float2 iResolution;
-    uniform float iTime;
-    uniform float iAmplitude;
-    uniform float2 iTilt;
-    uniform float3 iCoreColor;
-    uniform float3 iRimColor;
-    uniform float3 iHaloColor;
-
-    float hash(float2 p) {
-        return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
-    }
-
-    float noise(float2 p) {
-        float2 i = floor(p);
-        float2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        float a = hash(i);
-        float b = hash(i + float2(1.0, 0.0));
-        float c = hash(i + float2(0.0, 1.0));
-        float d = hash(i + float2(1.0, 1.0));
-        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-    }
-
-    float fbm(float2 p) {
-        float v = 0.0;
-        float a = 0.5;
-        float2 shift = float2(100.0, 100.0);
-        float2x2 rot = float2x2(cos(0.5), sin(0.5), -sin(0.5), cos(0.5));
-        for (int i = 0; i < 4; ++i) {
-            v += a * noise(p);
-            p = rot * p * 2.0 + shift;
-            a *= 0.5;
-        }
-        return v;
-    }
-
-    half4 main(float2 fragCoord) {
-        float2 uv = (fragCoord - 0.5 * iResolution) / min(iResolution.x, iResolution.y);
-        float dist = length(uv);
-
-        float sphereRadius = 0.35 + (iAmplitude * 0.08);
-
-        // Outside sphere -> soft halo
-        if (dist > sphereRadius) {
-            float halo = exp(-6.0 * (dist - sphereRadius));
-            return half4(iHaloColor * halo, halo * 0.5);
-        }
-
-        // Inside sphere -> compute normal
-        float z = sqrt(max(0.0, sphereRadius * sphereRadius - dist * dist)) / sphereRadius;
-        float3 normal = normalize(float3(uv / sphereRadius, z));
-
-        // Light direction with tilt
-        float3 lightDir = normalize(float3(0.5 + iTilt.x * 0.3, -0.6 + iTilt.y * 0.3, 0.8));
-
-        // Diffuse and specular lighting
-        float diff = max(dot(normal, lightDir), 0.0);
-        float3 halfVec = normalize(lightDir + float3(0.0, 0.0, 1.0));
-        float spec = pow(max(dot(normal, halfVec), 0.0), 32.0);
-
-        // Rotating fbm noise interior energy
-        float2 flowUv = uv * 3.0 + float2(iTime * 0.4, iTime * 0.3);
-        float energy = fbm(flowUv + normal.xy);
-
-        // Fresnel rim
-        float fresnel = pow(1.0 - z, 2.8);
-
-        float3 col = mix(iCoreColor * (0.6 + 0.4 * energy + iAmplitude * 0.5), iRimColor, fresnel);
-        col += float3(spec * 0.8);
-        col *= (0.4 + 0.6 * diff);
-
-        return half4(col, 1.0);
-    }
-"""
+enum class LiaAvatarMode(val label: String, val hairMain: Color, val hairHighlight: Color, val eyeColor: Color) {
+    ANIME_SAKURA("Sakura Girl", Color(0xFFFF6FAE), Color(0xFFFFB5D8), Color(0xFF8B5CF6)),
+    ANIME_CYBER("Cyber Girl", Color(0xFF3FE0D0), Color(0xFFA5F3FC), Color(0xFF2563EB)),
+    ANIME_GOLD("Golden Girl", Color(0xFFFFB547), Color(0xFFFDE68A), Color(0xFFDC2626)),
+    ORB_ONLY("Classic 3D Orb", Color(0xFF8B5CF6), Color(0xFFFF6FAE), Color(0xFF3FE0D0))
+}
 
 @Composable
 fun LiaOrb3D(
@@ -123,7 +39,8 @@ fun LiaOrb3D(
     style: NovaOrbStyle = NovaOrbStyle.NOVA,
     assistantName: String = "Lia"
 ) {
-    if (!agslAvailable || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+    // Mini icons (like top bar / bottom nav <= 64.dp) render pure Mini 3D Orb
+    if (size <= 72.dp) {
         NovaOrb(
             state = state,
             modifier = modifier,
@@ -135,105 +52,160 @@ fun LiaOrb3D(
         return
     }
 
-    LiaOrb3DRuntimeShader(
-        state = state,
-        modifier = modifier,
-        size = size,
-        amplitude = amplitude,
-        style = style,
-        assistantName = assistantName
-    )
-}
-
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
-@Composable
-private fun LiaOrb3DRuntimeShader(
-    state: NovaOrbState,
-    modifier: Modifier,
-    size: Dp,
-    amplitude: Float,
-    style: NovaOrbStyle,
-    assistantName: String
-) {
-    val colors = LocalNovaColors.current
+    var avatarMode by remember { mutableStateOf(LiaAvatarMode.ANIME_SAKURA) }
     val reducedMotion = LocalNovaReducedMotion.current
-    val context = LocalContext.current
-    val density = LocalDensity.current
 
-    val shader = remember { RuntimeShader(AGSL_ORB_SHADER) }
-
-    // Accelerometer tilt tracking with low-pass filter
-    var tiltX by remember { mutableFloatStateOf(0f) }
-    var tiltY by remember { mutableFloatStateOf(0f) }
-
-    DisposableEffect(reducedMotion) {
-        if (reducedMotion) return@DisposableEffect onDispose {}
-
-        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        val accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-
-        val listener = object : SensorEventListener {
-            override fun onSensorChanged(event: SensorEvent?) {
-                if (event == null) return
-                val ax = -event.values[0] / 9.81f
-                val ay = event.values[1] / 9.81f
-                // Low-pass filter (alpha = 0.1)
-                tiltX += 0.1f * (ax - tiltX)
-                tiltY += 0.1f * (ay - tiltY)
-            }
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-        }
-
-        sensorManager?.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_GAME)
-        onDispose {
-            sensorManager?.unregisterListener(listener)
-        }
-    }
-
-    val transition = rememberInfiniteTransition(label = "OrbShaderTransition")
-    val timeDuration = when (state) {
-        NovaOrbState.THINKING -> 2000
-        NovaOrbState.CONNECTING -> 1500
-        else -> 6000
-    }
-
-    val time by transition.animateFloat(
+    val infinite = rememberInfiniteTransition(label = "animeAvatar")
+    val breath by infinite.animateFloat(
         initialValue = 0f,
-        targetValue = 6.28318f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(timeDuration, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ShaderTime"
+        targetValue = 6.283f,
+        animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing)),
+        label = "breath"
+    )
+    val blinkPhase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing)),
+        label = "blink"
     )
 
-    val (coreCol, rimCol, haloCol) = when (state) {
-        NovaOrbState.IDLE -> Triple(Color(0xFF7B1FA2), colors.lotus, Color(0xFFFF6FAE))
-        NovaOrbState.LISTENING -> Triple(Color(0xFF00838F), colors.lagoon, Color(0xFF3FE0D0))
-        NovaOrbState.THINKING -> Triple(Color(0xFF4527A0), Color(0xFF7C4DFF), Color(0xFF7C4DFF))
-        NovaOrbState.SPEAKING -> Triple(colors.accentSecondary, colors.accent, colors.accentGlow)
-        NovaOrbState.CONNECTING -> Triple(Color(0xFFE65100), colors.accent, Color(0xFFFFB547))
-        NovaOrbState.ERROR -> Triple(Color(0xFFB71C1C), colors.error, Color(0xFFFF5252))
-    }
+    val floatY = if (reducedMotion) 0f else sin(breath) * 6f
+    val isBlinking = blinkPhase > 0.94f
 
-    val pxSize = with(density) { size.toPx() }
-
-    Canvas(
+    Box(
         modifier = modifier
             .size(size)
-            .graphicsLayer {
-                shader.setFloatUniform("iResolution", pxSize, pxSize)
-                shader.setFloatUniform("iTime", if (reducedMotion) 0f else time)
-                shader.setFloatUniform("iAmplitude", amplitude.coerceIn(0f, 1f))
-                shader.setFloatUniform("iTilt", if (reducedMotion) 0f else tiltX, if (reducedMotion) 0f else tiltY)
-                shader.setFloatUniform("iCoreColor", coreCol.red, coreCol.green, coreCol.blue)
-                shader.setFloatUniform("iRimColor", rimCol.red, rimCol.green, rimCol.blue)
-                shader.setFloatUniform("iHaloColor", haloCol.red, haloCol.green, haloCol.blue)
-                renderEffect = RenderEffect
-                    .createRuntimeShaderEffect(shader, "contents")
-                    .asComposeRenderEffect()
-            }
+            .clickable {
+                // Tap avatar to cycle between 3D Anime Characters & Classic Orb
+                val modes = LiaAvatarMode.entries
+                avatarMode = modes[(avatarMode.ordinal + 1) % modes.size]
+            },
+        contentAlignment = Alignment.Center
     ) {
-        drawRect(Color.White)
+        if (avatarMode == LiaAvatarMode.ORB_ONLY) {
+            NovaOrb(
+                state = state,
+                size = size,
+                amplitude = amplitude,
+                style = style,
+                assistantName = assistantName
+            )
+        } else {
+            // 3D Styled Anime Girl Character
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val cx = this.size.width / 2f
+                val cy = this.size.height / 2f + floatY
+                val r = this.size.minDimension * 0.36f
+
+                // Ambient Aura Glow
+                val auraColor = when (state) {
+                    NovaOrbState.SPEAKING -> Color(0xFFFF6FAE)
+                    NovaOrbState.LISTENING -> Color(0xFF3FE0D0)
+                    else -> avatarMode.hairMain
+                }
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(auraColor.copy(alpha = 0.35f + amplitude * 0.25f), Color.Transparent),
+                        center = Offset(cx, cy),
+                        radius = r * 1.45f
+                    ),
+                    radius = r * 1.45f,
+                    center = Offset(cx, cy)
+                )
+
+                // Back Hair (3D Shaded Gradient)
+                drawCircle(
+                    brush = Brush.verticalGradient(
+                        listOf(avatarMode.hairHighlight, avatarMode.hairMain, Color(0xFF1E1B4B)),
+                        startY = cy - r * 1.15f,
+                        endY = cy + r * 1.25f
+                    ),
+                    radius = r * 1.05f,
+                    center = Offset(cx, cy - r * 0.05f)
+                )
+
+                // 3D Soft Shaded Anime Face
+                drawRoundRect(
+                    brush = Brush.radialGradient(
+                        listOf(Color(0xFFFFF1E6), Color(0xFFFED7AA)),
+                        center = Offset(cx - r * 0.15f, cy - r * 0.1f),
+                        radius = r * 0.95f
+                    ),
+                    topLeft = Offset(cx - r * 0.68f, cy - r * 0.55f),
+                    size = Size(r * 1.36f, r * 1.25f),
+                    cornerRadius = CornerRadius(r * 0.65f, r * 0.65f)
+                )
+
+                // Front Hair Bangs
+                val bangs = Path().apply {
+                    moveTo(cx - r * 0.72f, cy - r * 0.15f)
+                    quadraticBezierTo(cx - r * 0.35f, cy - r * 0.85f, cx, cy - r * 0.25f)
+                    quadraticBezierTo(cx + r * 0.35f, cy - r * 0.85f, cx + r * 0.72f, cy - r * 0.15f)
+                    quadraticBezierTo(cx, cy - r * 0.95f, cx - r * 0.72f, cy - r * 0.15f)
+                    close()
+                }
+                drawPath(
+                    path = bangs,
+                    brush = Brush.linearGradient(listOf(avatarMode.hairHighlight, avatarMode.hairMain))
+                )
+
+                // Rosy Blush Cheeks
+                drawCircle(Color(0x55FF6FAE), radius = r * 0.14f, center = Offset(cx - r * 0.38f, cy + r * 0.22f))
+                drawCircle(Color(0x55FF6FAE), radius = r * 0.14f, center = Offset(cx + r * 0.38f, cy + r * 0.22f))
+
+                // Expressive Anime Eyes
+                val eyeOffsetX = r * 0.30f
+                val eyeY = cy + r * 0.04f
+                if (isBlinking) {
+                    drawLine(Color(0xFF1E1B4B), Offset(cx - eyeOffsetX - r * 0.12f, eyeY), Offset(cx - eyeOffsetX + r * 0.12f, eyeY), strokeWidth = 4f)
+                    drawLine(Color(0xFF1E1B4B), Offset(cx + eyeOffsetX - r * 0.12f, eyeY), Offset(cx + eyeOffsetX + r * 0.12f, eyeY), strokeWidth = 4f)
+                } else {
+                    for (side in listOf(-1f, 1f)) {
+                        val ex = cx + side * eyeOffsetX
+                        drawCircle(Color(0xFF1E1B4B), radius = r * 0.15f, center = Offset(ex, eyeY))
+                        drawCircle(avatarMode.eyeColor, radius = r * 0.11f, center = Offset(ex, eyeY + r * 0.02f))
+                        // Sparkle catchlight
+                        drawCircle(Color.White, radius = r * 0.045f, center = Offset(ex - r * 0.04f, eyeY - r * 0.04f))
+                    }
+                }
+
+                // Lip-sync Cute Mouth (moves with voice amplitude!)
+                val mouthY = cy + r * 0.36f
+                val mouthOpen = (amplitude * r * 0.28f).coerceIn(0f, r * 0.22f)
+                if (state == NovaOrbState.SPEAKING && mouthOpen > 3f) {
+                    drawRoundRect(
+                        color = Color(0xFFE11D48),
+                        topLeft = Offset(cx - r * 0.10f, mouthY - mouthOpen / 2f),
+                        size = Size(r * 0.20f, mouthOpen + 4f),
+                        cornerRadius = CornerRadius(12f, 12f)
+                    )
+                } else {
+                    drawArc(
+                        color = Color(0xFFBE123C),
+                        startAngle = 15f,
+                        sweepAngle = 150f,
+                        useCenter = false,
+                        topLeft = Offset(cx - r * 0.12f, mouthY - r * 0.06f),
+                        size = Size(r * 0.24f, r * 0.14f),
+                        style = Stroke(width = 4f)
+                    )
+                }
+            }
+
+            // Mini 3D Orb floating at bottom-right corner
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(6.dp)
+            ) {
+                NovaOrb(
+                    state = state,
+                    size = (size * 0.28f).coerceAtLeast(42.dp),
+                    amplitude = amplitude,
+                    style = style,
+                    assistantName = assistantName
+                )
+            }
+        }
     }
 }
