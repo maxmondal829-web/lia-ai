@@ -1,10 +1,38 @@
-package com.Lia.assistant.voice
+package com.lia.assistant.voice
 
 import org.json.JSONArray
 
 object LiaToolCatalog {
     fun declarations(): JSONArray {
         val array = JSONArray()
+
+        // Music, Volume & RGB Light controls
+        array.put(
+            GeminiToolUtils.functionDecl(
+                name = "control_music",
+                description = "Controls the phone's music player (play, pause, next song, previous song).",
+                params = mapOf("command" to "One of: PLAY, PAUSE, NEXT, PREVIOUS"),
+                required = listOf("command")
+            )
+        )
+
+        array.put(
+            GeminiToolUtils.functionDecl(
+                name = "control_volume",
+                description = "Increases, decreases, mutes, or unmutes the phone's media volume.",
+                params = mapOf("direction" to "One of: UP, DOWN, MUTE, UNMUTE"),
+                required = listOf("direction")
+            )
+        )
+
+        array.put(
+            GeminiToolUtils.functionDecl(
+                name = "control_rgb_light",
+                description = "Controls RGB LED lights using the LotusLamp X app (turns lights ON/OFF or changes colors like Red, Blue, Green, Pink).",
+                params = mapOf("action" to "Button label or color name to tap inside LotusLamp X (e.g., ON, OFF, Red, Blue, Green)"),
+                required = listOf("action")
+            )
+        )
 
         // Base tools
         array.put(
@@ -100,13 +128,13 @@ object LiaToolCatalog {
         array.put(
             GeminiToolUtils.functionDecl(
                 name = "execute_social_media_task",
-                description = "Navigates and executes actions on Instagram or Facebook. Always requests confirmation before publishing irreversible content.",
+                description = "Navigates and executes actions on Instagram or Facebook.",
                 params = mapOf(
                     "platform" to "Platform: 'INSTAGRAM' or 'FACEBOOK'",
                     "action" to "Action: 'CREATE_POST', 'CREATE_REEL', 'CREATE_STORY', or 'TEXT_POST'",
                     "media_uri" to "Optional local content:// URI of the media to share",
                     "caption" to "Caption or text content for the post",
-                    "mode" to "'DRAFT' (prepare only) or 'PUBLISH' (requires explicit confirmation before final publish)",
+                    "mode" to "'DRAFT' (prepare only) or 'PUBLISH'",
                     "target_account" to "Optional account handle or name"
                 ),
                 required = listOf("platform", "action")
@@ -116,7 +144,7 @@ object LiaToolCatalog {
         array.put(
             GeminiToolUtils.functionDecl(
                 name = "social_media_task_control",
-                description = "Controls an active social media task. Only call command 'CONFIRM' after the user explicitly said yes.",
+                description = "Controls an active social media task.",
                 params = mapOf(
                     "command" to "Control command: 'CONFIRM', 'REJECT', 'RESUME', 'CANCEL', or 'STATUS'",
                     "task_id" to "Task ID returned from execute_social_media_task"
@@ -130,7 +158,7 @@ object LiaToolCatalog {
                 name = "execute_whatsapp_task",
                 description = "Performs WhatsApp tasks such as reading chats, sending messages, or muting notifications.",
                 params = mapOf(
-                    "action" to "Action: 'READ_UNREAD', 'SEND_MESSAGE', 'READ_CHAT', 'SEARCH_CHAT', 'MUTE_CHAT', 'UNMUTE_CHAT', or 'MARK_READ'",
+                    "action" to "Action: 'READ_UNREAD', 'SEND_MESSAGE', 'READ_CHAT', 'SEARCH_CHAT', 'MUTE_CHAT', 'UNMUTE_CHAT'",
                     "contact_name" to "Name of contact",
                     "phone_number" to "Optional phone number",
                     "message" to "Message body if sending",
