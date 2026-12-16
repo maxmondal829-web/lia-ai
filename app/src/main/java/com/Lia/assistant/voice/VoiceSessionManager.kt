@@ -1,13 +1,13 @@
-package com.Lia.assistant.voice
+package com.lia.assistant.voice
 
 import android.content.Context
-import com.Lia.assistant.action.ActionExecutor
-import com.Lia.assistant.action.InstalledAppLabelCache
-import com.Lia.assistant.data.ApiKeyStore
-import com.Lia.assistant.data.LanguagePreference
-import com.Lia.assistant.data.Personality
-import com.Lia.assistant.data.PersonalityRepository
-import com.Lia.assistant.forge.ForgeController
+import com.lia.assistant.action.ActionExecutor
+import com.lia.assistant.action.InstalledAppLabelCache
+import com.lia.assistant.data.ApiKeyStore
+import com.lia.assistant.data.LanguagePreference
+import com.lia.assistant.data.Personality
+import com.lia.assistant.data.PersonalityRepository
+import com.lia.assistant.forge.ForgeController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,7 +44,7 @@ object VoiceSessionManager {
     private val _lastError = MutableStateFlow<String?>(null)
     val lastError: StateFlow<String?> = _lastError.asStateFlow()
 
-    private val _currentPersonality = MutableStateFlow(Personality.NORMAL)
+    private val _currentPersonality = MutableStateFlow(Personality.GF_MODE)
     val currentPersonality: StateFlow<Personality> = _currentPersonality.asStateFlow()
 
     private val _currentLanguage = MutableStateFlow(LanguagePreference.AUTO)
@@ -62,6 +62,7 @@ object VoiceSessionManager {
 
     private var reconnectJob: Job? = null
     private var silenceWatchdogJob: Job? = null
+    private var proactiveJob: Job? = null
     private var isTurnActive = false
 
     fun start(context: Context) {
@@ -80,13 +81,20 @@ object VoiceSessionManager {
         audioIO = LiveAudioIO(
             onMicChunk = { bytes ->
                 if (_isActive.value && !_muted.value && !EchoGuard.isMicMuted()) {
-                    client?.sendAudio(bytes)
+                    // Only transmit clear close-range Boss voice (filters distant background chatter)
+                    if (_amplitude.value >= 0.035f || _vadActive.value) {
+                        client?.sendAudio(bytes)
+                    }
                 }
             },
             onMicAmplitude = { amp ->
                 if (!_muted.value && !EchoGuard.isMicMuted()) {
-                    _amplitude.value = amp
-                    _vadActive.value = amp > 0.05f
+                    amplitude.value = amp
+                    val speakingNearMic = amp > 0.065f
+                    _vadActive.value = speakingNearMic
+                    if (speakingNearMic) {
+                        resetProactiveTimer()
+                    }
                 }
             }
         )
@@ -95,6 +103,28 @@ object VoiceSessionManager {
             sessionMutex.withLock {
                 connectSession(isResuming = false)
             }
+        }
+    }
+
+    private fun resetProactiveTimer() {
+        proactiveJob?.cancel()
+        if (!_isActive.value) return
+        proactiveJob = scope.launch {
+            delay(25_000L) // Boss silent for 25 seconds -> Lia initiates conversation
+            if (_isActive.value && !isTurnActive && !_muted.value) {
+                client?.sendTextTrigger(
+                    "[PROACTIVE_CHECKIN] Boss has been quiet for a while. Sweetly ask Boss what they are doing, if they ate or need anything, in a loving girlfriend tone."
+                )
+            }
+        }
+    }
+
+    fun announceNotification(appName: String, title: String, text: String) {
+        if (!_isActive.value || isTurnActive) return
+        scope.launch {
+            client?.sendTextTrigger(
+                "[NOTIFICATION_ALERT] Boss just received a notification from $appName. Sender: $title, Message: $text. Inform Boss softly."
+            )
         }
     }
 
@@ -135,9 +165,10 @@ object VoiceSessionManager {
             override fun onSetupComplete() {
                 if (sessionEpoch.get() != currentEpoch) return
                 _state.value = NovaOrbState.LISTENING
-                _statusText.value = "Listening..."
+                _statusText.value = "Listening to Boss..."
                 VoiceLatencyTracker.resetReconnect()
                 audioIO?.startRecording()
+                resetProactiveTimer()
             }
 
             override fun onAudioChunk(bytes: ByteArray) {
@@ -146,6 +177,7 @@ object VoiceSessionManager {
 
                 if (!isTurnActive) {
                     isTurnActive = true
+                    proactiveJob?.cancel()
                     EchoGuard.notifyPlaybackStarted()
                 }
 
@@ -154,7 +186,6 @@ object VoiceSessionManager {
                 val amp = audioIO?.playChunk(bytes) ?: 0f
                 _amplitude.value = amp
 
-                // Re-arm 300 ms silence watchdog
                 silenceWatchdogJob?.cancel()
                 silenceWatchdogJob = scope.launch {
                     delay(300)
@@ -162,8 +193,9 @@ object VoiceSessionManager {
                         isTurnActive = false
                         EchoGuard.notifyPlaybackStopped()
                         _state.value = NovaOrbState.LISTENING
-                        _statusText.value = "Listening..."
+                        _statusText.value = "Listening to Boss..."
                         _amplitude.value = 0f
+                        resetProactiveTimer()
                     }
                 }
             }
@@ -172,7 +204,8 @@ object VoiceSessionManager {
                 if (sessionEpoch.get() != currentEpoch) return
                 VoiceLatencyTracker.markUserTurnStart()
                 ConversationMemory.recordTurn(MemoryRole.USER, text)
-                val detected = LanguageDetector.detect(text)
+                resetProactiveTimer()
+                val detected = LanguageDetector.detectLanguage(text)
                 if (detected != "UNKNOWN") {
                     _detectedLanguage.value = detected
                 }
@@ -186,7 +219,7 @@ object VoiceSessionManager {
             override fun onToolCall(id: String, name: String, args: JSONObject) {
                 if (sessionEpoch.get() != currentEpoch) return
                 _state.value = NovaOrbState.THINKING
-                _statusText.value = "Working on it..."
+                _statusText.value = "Working on it for Boss..."
 
                 if (name == "build_website") {
                     val forgePrompt = args.optString("prompt", "")
@@ -202,7 +235,7 @@ object VoiceSessionManager {
                     if (sessionEpoch.get() == currentEpoch) {
                         client?.sendToolResponse(id, name, result)
                         _state.value = NovaOrbState.LISTENING
-                        _statusText.value = "Listening..."
+                        _statusText.value = "Listening to Boss..."
                     }
                 }
             }
@@ -212,114 +245,4 @@ object VoiceSessionManager {
                 silenceWatchdogJob?.cancel()
                 if (isTurnActive) {
                     isTurnActive = false
-                    EchoGuard.notifyPlaybackStopped()
-                }
-                audioIO?.flushPlayback()
-                _state.value = NovaOrbState.LISTENING
-                _statusText.value = "Listening..."
-                _amplitude.value = 0f
-                VoiceLatencyTracker.markTurnComplete()
-            }
-
-            override fun onInterrupted() {
-                if (sessionEpoch.get() != currentEpoch) return
-                silenceWatchdogJob?.cancel()
-                if (isTurnActive) {
-                    isTurnActive = false
-                    EchoGuard.notifyPlaybackStopped()
-                }
-                audioIO?.flushPlayback()
-                _state.value = NovaOrbState.LISTENING
-                _statusText.value = "Listening..."
-                _amplitude.value = 0f
-            }
-
-            override fun onError(message: String) {
-                if (sessionEpoch.get() != currentEpoch) return
-                _lastError.value = message
-                if (_isActive.value) {
-                    scheduleReconnect()
-                }
-            }
-
-            override fun onClosed() {
-                if (sessionEpoch.get() != currentEpoch) return
-                if (_isActive.value) {
-                    scheduleReconnect()
-                }
-            }
-        }
-
-        client = GeminiLiveClient(liveListener)
-        client?.connect(apiKey, prompt, voiceName)
-    }
-
-    private fun scheduleReconnect() {
-        if (!_isActive.value) return
-        if (reconnectJob?.isActive == true) return
-
-        val count = VoiceLatencyTracker.reconnectCount.value
-        if (count >= 5) {
-            _state.value = NovaOrbState.ERROR
-            _statusText.value = "Connection lost - tap Stop and reopen Voice Mode"
-            _lastError.value = "Connection lost after 5 attempts"
-            return
-        }
-
-        VoiceLatencyTracker.incrementReconnect()
-        _state.value = NovaOrbState.CONNECTING
-        _statusText.value = "Reconnecting (attempt ${count + 1}/5)..."
-
-        reconnectJob = scope.launch {
-            delay(1200)
-            sessionMutex.withLock {
-                if (_isActive.value) {
-                    connectSession(isResuming = true)
-                }
-            }
-        }
-    }
-
-    fun refreshInstructions(context: Context) {
-        if (!_isActive.value) return
-        appContext = context.applicationContext
-        scope.launch {
-            sessionMutex.withLock {
-                if (_isActive.value) {
-                    connectSession(isResuming = true)
-                }
-            }
-        }
-    }
-
-    fun toggleMute() {
-        val next = !_muted.value
-        _muted.value = next
-        _statusText.value = if (next) "Microphone muted" else "Listening..."
-    }
-
-    fun stop() {
-        _isActive.value = false
-        sessionEpoch.incrementAndGet()
-        reconnectJob?.cancel()
-        reconnectJob = null
-        silenceWatchdogJob?.cancel()
-        silenceWatchdogJob = null
-
-        client?.disconnect()
-        client = null
-
-        audioIO?.release()
-        audioIO = null
-
-        EchoGuard.reset()
-        ConversationMemory.clear()
-
-        isTurnActive = false
-        _state.value = NovaOrbState.IDLE
-        _statusText.value = "Ready to talk"
-        _amplitude.value = 0f
-        _vadActive.value = false
-        _muted.value = false
-    }
-}
+                    
