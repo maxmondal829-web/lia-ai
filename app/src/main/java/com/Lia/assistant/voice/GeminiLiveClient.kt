@@ -145,7 +145,22 @@ class GeminiLiveClient(private val listener: Listener) {
 
         ws.send(root.toString())
     }
+    fun sendTextTrigger(text: String) {
+        val ws = webSocket ?: return
+        if (!isConnected.get() || text.isBlank()) return
 
+        val part = JSONObject().put("text", text)
+        val turn = JSONObject()
+            .put("role", "user")
+            .put("parts", JSONArray().put(part))
+        val clientContent = JSONObject()
+            .put("turns", JSONArray().put(turn))
+            .put("turnComplete", true)
+        val root = JSONObject().put("clientContent", clientContent)
+
+        ws.send(root.toString())
+    }
+    
     fun sendToolResponse(id: String, name: String, resultJson: JSONObject) {
         val ws = webSocket ?: return
         if (!isConnected.get()) return
