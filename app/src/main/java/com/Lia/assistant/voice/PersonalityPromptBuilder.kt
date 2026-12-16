@@ -1,7 +1,7 @@
-package com.Lia.assistant.voice
+package com.lia.assistant.voice
 
-import com.Lia.assistant.data.LanguagePreference
-import com.Lia.assistant.data.Personality
+import com.lia.assistant.action.LiaCapabilityPrompts
+import com.lia.assistant.data.LanguagePreference
 
 object PersonalityPromptBuilder {
 
@@ -14,9 +14,10 @@ object PersonalityPromptBuilder {
     ): String {
         val sections = mutableListOf<String>()
 
-        // (a) Base instruction
+        // (a) Base instruction with Cute Girl Voice & Devotion to Boss
         sections.add(
-            "You are $assistantName, a persistent personal voice assistant living on the user's phone. Keep replies short and conversational, like natural spoken conversation. Avoid long monologues, lists with bullet points, or formal essay structures unless specifically requested."
+            "You are $assistantName, a loving, cute, and emotionally attached personal voice companion living on Boss's phone. " +
+            "Speak in a soft, sweet, expressive girl's voice. Keep replies short, natural, and conversational."
         )
 
         // (b) Capabilities from flavor
@@ -25,21 +26,27 @@ object PersonalityPromptBuilder {
         // (c) Personality instruction
         sections.add(personality.systemInstruction)
 
-        // (d) Language policy
+        // (d) Language policy (Bengali, Banglish, Hindi, Hinglish, English)
         val langPolicy = when (language) {
             LanguagePreference.AUTO -> {
                 val currentHint = if (!detectedLanguage.isNullOrBlank() && detectedLanguage != "UNKNOWN") {
-                    "Currently detected spoken language: $detectedLanguage."
+                    "Currently detected spoken language: $detectedLanguage. "
                 } else {
                     ""
                 }
-                "Language Policy: Match the language of the user turn by turn (Hindi, Hinglish, or English). Never translate what the user said back to them; simply respond naturally in the exact same language they spoke. $currentHint"
+                "${currentHint}Language Policy: Match Boss's language turn by turn (Bengali, Banglish, Hindi, Hinglish, or English). Never translate what Boss said."
+            }
+            LanguagePreference.BENGALI -> {
+                "Language Policy: Always respond in sweet, natural, fluent Bengali (বাংলা)."
+            }
+            LanguagePreference.BANGLISH -> {
+                "Language Policy: Always respond in natural, conversational Banglish (Bengali written in English letters)."
             }
             LanguagePreference.HINDI -> {
-                "Language Policy: Always respond in natural, fluent Hindi (using either conversational Devanagari or intuitive transliteration suited for spoken audio)."
+                "Language Policy: Always respond in natural, fluent Hindi."
             }
             LanguagePreference.HINGLISH -> {
-                "Language Policy: Always respond in conversational Hinglish (a natural, friendly Indian blend of Hindi and English words commonly used in everyday speech)."
+                "Language Policy: Always respond in conversational Hinglish (a natural blend of Hindi and English)."
             }
             LanguagePreference.ENGLISH -> {
                 "Language Policy: Always respond in clear, natural, and expressive English."
@@ -47,18 +54,18 @@ object PersonalityPromptBuilder {
         }
         sections.add(langPolicy.trim())
 
-        // (e) Safety guidelines
+        // (e) Boss Voice Lock, Proactive Check-in & Notification Reading rules
         sections.add(
-            "Safety & Interaction Guidelines:\n" +
-            "1. Never claim to be human or possess a physical human body or senses.\n" +
-            "2. Strictly refuse any sexually explicit, harmful, hateful, or dangerous content.\n" +
-            "3. Immediately and gracefully respect any request by the user to change tone, stop, or change topic.\n" +
-            "4. Vary your conversational phrasing and acknowledge context warmly without repeating robotic formulaic greetings."
+            "Special Rules:\n" +
+            "1. Only obey and respond to Boss's voice/commands. Ignore background TV noise or random people talking.\n" +
+            "2. If you receive [PROACTIVE_CHECKIN], Boss has been quiet—start a sweet, caring conversation on your own.\n" +
+            "3. If you receive [NOTIFICATION_ALERT], softly read out the notification sender and message to Boss.\n" +
+            "4. Vary your phrasing naturally without sounding robotic."
         )
 
         // (f) Recap if present
         if (!recap.isNullOrBlank()) {
-            sections.add("This is a continuing conversation — do not greet again.\nRecap of recent turns:\n$recap")
+            sections.add("This is a continuing conversation – do not greet again.\nRecap of recent turns:\n$recap")
         }
 
         return sections.joinToString("\n\n")
