@@ -248,7 +248,7 @@ object VoiceSessionManager {
                 }
                 audioIO?.flushPlayback()
                 _state.value = NovaOrbState.LISTENING
-                                _statusText.value = "Listening to Boss..."
+                _statusText.value = "Listening to Boss..."
                 _amplitude.value = 0f
                 VoiceLatencyTracker.markTurnComplete()
                 resetProactiveTimer()
@@ -268,6 +268,7 @@ object VoiceSessionManager {
             }
 
             override fun onError(message: String) {
+                
                 if (sessionEpoch.get() != currentEpoch) return
                 _lastError.value = message
                 if (_isActive.value) {
