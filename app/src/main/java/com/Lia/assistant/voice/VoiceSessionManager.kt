@@ -245,4 +245,118 @@ object VoiceSessionManager {
                 silenceWatchdogJob?.cancel()
                 if (isTurnActive) {
                     isTurnActive = false
-                    
+                              EchoGuard.notifyPlaybackStopped()
+                }
+                audioIO?.flushPlayback()
+                _state.value = NovaOrbState.LISTENING
+                _statusText.value = "Listening to Boss..."
+                _amplitude.value = 0f
+                VoiceLatencyTracker.markTurnComplete()
+                resetProactiveTimer()
+            }
+
+            override fun onInterrupted() {
+                if (sessionEpoch.get() != currentEpoch) return
+                silenceWatchdogJob?.cancel()
+                if (isTurnActive) {
+                    isTurnActive = false
+                    EchoGuard.notifyPlaybackStopped()
+                }
+                audioIO?.flushPlayback()
+                _state.value = NovaOrbState.LISTENING
+                _statusText.value = "Listening to Boss..."
+                _amplitude.value = 0f
+            }
+
+            override fun onError(message: String) {
+                if (sessionEpoch.get() != currentEpoch) return
+                _lastError.value = message
+                if (_isActive.value) {
+                    scheduleReconnect()
+                }
+            }
+
+            override fun onClosed() {
+                if (sessionEpoch.get() != currentEpoch) return
+                if (_isActive.value) {
+                    scheduleReconnect()
+                }
+            }
+        }
+
+        client = GeminiLiveClient(liveListener)
+        client?.connect(apiKey, prompt, voiceName)
+    }
+
+    private fun scheduleReconnect() {
+        if (!_isActive.value) return
+        if (reconnectJob?.isActive == true) return
+
+        val count = VoiceLatencyTracker.reconnectCount.value
+        if (count >= 5) {
+            _state.value = NovaOrbState.ERROR
+            _statusText.value = "Connection lost - tap Stop and reopen Voice Mode"
+            _lastError.value = "Connection lost after 5 attempts"
+            return
+        }
+
+        VoiceLatencyTracker.incrementReconnect()
+        _state.value = NovaOrbState.CONNECTING
+        _statusText.value = "Reconnecting (attempt ${count + 1}/5)..."
+
+        reconnectJob = scope.launch {
+            delay(1200)
+            sessionMutex.withLock {
+                if (_isActive.value) {
+                    connectSession(isResuming = true)
+                }
+            }
+        }
+    }
+
+    fun refreshInstructions(context: Context) {
+        if (!_isActive.value) return
+        appContext = context.applicationContext
+        scope.launch {
+            sessionMutex.withLock {
+                if (_isActive.value) {
+                    connectSession(isResuming = true)
+                }
+            }
+        }
+    }
+
+    fun toggleMute() {
+        val next = !_muted.value
+        _muted.value = next
+        _statusText.value = if (next) "Microphone muted" else "Listening to Boss..."
+    }
+
+    fun stop() {
+        _isActive.value = false
+        sessionEpoch.incrementAndGet()
+        reconnectJob?.cancel()
+        reconnectJob = null
+        silenceWatchdogJob?.cancel()
+        silenceWatchdogJob = null
+        proactiveJob?.cancel()
+        proactiveJob = null
+
+        client?.disconnect()
+        client = null
+
+        audioIO?.release()
+        audioIO = null
+
+        EchoGuard.reset()
+        ConversationMemory.clear()
+
+        isTurnActive = false
+        _state.value = NovaOrbState.IDLE
+        _statusText.value = "Ready to talk"
+        _amplitude.value = 0f
+        _vadActive.value = false
+        _muted.value = false
+    }
+}
+
