@@ -1,4 +1,4 @@
-package com.lia.assistant.data
+package com.Lia.assistant.data
 
 enum class Personality(
     val displayName: String,
