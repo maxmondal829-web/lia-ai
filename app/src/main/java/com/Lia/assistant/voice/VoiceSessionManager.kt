@@ -172,7 +172,7 @@ object VoiceSessionManager {
                 if (sessionEpoch.get() != currentEpoch) return
                 VoiceLatencyTracker.markUserTurnStart()
                 ConversationMemory.recordTurn(MemoryRole.USER, text)
-                val detected = LanguageDetector.detectLanguage(text)
+                val detected = LanguageDetector.detect(text)
                 if (detected != "UNKNOWN") {
                     _detectedLanguage.value = detected
                 }
@@ -322,7 +322,7 @@ object VoiceSessionManager {
         _vadActive.value = false
         _muted.value = false
     }
-}    fun announceNotification(appName: String, title: String, text: String) {
+    fun announceNotification(appName: String, title: String, text: String) {
         if (!_isActive.value) return
         scope.launch {
             client?.sendTextTrigger(
