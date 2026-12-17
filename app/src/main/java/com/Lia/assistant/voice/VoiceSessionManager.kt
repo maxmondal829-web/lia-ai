@@ -1,13 +1,13 @@
-package com.lia.assistant.voice
+package com.Lia.assistant.voice
 
 import android.content.Context
-import com.lia.assistant.action.ActionExecutor
-import com.lia.assistant.action.InstalledAppLabelCache
-import com.lia.assistant.data.ApiKeyStore
-import com.lia.assistant.data.LanguagePreference
-import com.lia.assistant.data.Personality
-import com.lia.assistant.data.PersonalityRepository
-import com.lia.assistant.forge.ForgeController
+import com.Lia.assistant.action.ActionExecutor
+import com.Lia.assistant.action.InstalledAppLabelCache
+import com.Lia.assistant.data.ApiKeyStore
+import com.Lia.assistant.data.LanguagePreference
+import com.Lia.assistant.data.Personality
+import com.Lia.assistant.data.PersonalityRepository
+import com.Lia.assistant.forge.ForgeController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,7 +44,7 @@ object VoiceSessionManager {
     private val _lastError = MutableStateFlow<String?>(null)
     val lastError: StateFlow<String?> = _lastError.asStateFlow()
 
-    private val _currentPersonality = MutableStateFlow(Personality.GF_MODE)
+    private val _currentPersonality = MutableStateFlow(Personality.NORMAL)
     val currentPersonality: StateFlow<Personality> = _currentPersonality.asStateFlow()
 
     private val _currentLanguage = MutableStateFlow(LanguagePreference.AUTO)
@@ -62,7 +62,6 @@ object VoiceSessionManager {
 
     private var reconnectJob: Job? = null
     private var silenceWatchdogJob: Job? = null
-    private var proactiveJob: Job? = null
     private var isTurnActive = false
 
     fun start(context: Context) {
@@ -81,19 +80,13 @@ object VoiceSessionManager {
         audioIO = LiveAudioIO(
             onMicChunk = { bytes ->
                 if (_isActive.value && !_muted.value && !EchoGuard.isMicMuted()) {
-                    if (_amplitude.value >= 0.035f || _vadActive.value) {
-                        client?.sendAudio(bytes)
-                    }
+                    client?.sendAudio(bytes)
                 }
             },
             onMicAmplitude = { amp ->
                 if (!_muted.value && !EchoGuard.isMicMuted()) {
                     _amplitude.value = amp
-                    val speakingNearMic = amp > 0.065f
-                    _vadActive.value = speakingNearMic
-                    if (speakingNearMic) {
-                        resetProactiveTimer()
-                    }
+                    _vadActive.value = amp > 0.05f
                 }
             }
         )
@@ -102,28 +95,6 @@ object VoiceSessionManager {
             sessionMutex.withLock {
                 connectSession(isResuming = false)
             }
-        }
-    }
-
-    private fun resetProactiveTimer() {
-        proactiveJob?.cancel()
-        if (!_isActive.value) return
-        proactiveJob = scope.launch {
-            delay(25_000L)
-            if (_isActive.value && !isTurnActive && !_muted.value) {
-                client?.sendTextTrigger(
-                    "[PROACTIVE_CHECKIN] Boss has been quiet for a while. Sweetly ask Boss what they are doing, if they ate or need anything, in a loving girlfriend tone."
-                )
-            }
-        }
-    }
-
-    fun announceNotification(appName: String, title: String, text: String) {
-        if (!_isActive.value || isTurnActive) return
-        scope.launch {
-            client?.sendTextTrigger(
-                "[NOTIFICATION_ALERT] Boss just received a notification from $appName. Sender: $title, Message: $text. Inform Boss softly."
-            )
         }
     }
 
@@ -164,10 +135,9 @@ object VoiceSessionManager {
             override fun onSetupComplete() {
                 if (sessionEpoch.get() != currentEpoch) return
                 _state.value = NovaOrbState.LISTENING
-                _statusText.value = "Listening to Boss..."
+                _statusText.value = "Listening..."
                 VoiceLatencyTracker.resetReconnect()
                 audioIO?.startRecording()
-                resetProactiveTimer()
             }
 
             override fun onAudioChunk(bytes: ByteArray) {
@@ -176,7 +146,6 @@ object VoiceSessionManager {
 
                 if (!isTurnActive) {
                     isTurnActive = true
-                    proactiveJob?.cancel()
                     EchoGuard.notifyPlaybackStarted()
                 }
 
@@ -185,6 +154,7 @@ object VoiceSessionManager {
                 val amp = audioIO?.playChunk(bytes) ?: 0f
                 _amplitude.value = amp
 
+                // Re-arm 300 ms silence watchdog
                 silenceWatchdogJob?.cancel()
                 silenceWatchdogJob = scope.launch {
                     delay(300)
@@ -192,9 +162,8 @@ object VoiceSessionManager {
                         isTurnActive = false
                         EchoGuard.notifyPlaybackStopped()
                         _state.value = NovaOrbState.LISTENING
-                        _statusText.value = "Listening to Boss..."
+                        _statusText.value = "Listening..."
                         _amplitude.value = 0f
-                        resetProactiveTimer()
                     }
                 }
             }
@@ -203,7 +172,6 @@ object VoiceSessionManager {
                 if (sessionEpoch.get() != currentEpoch) return
                 VoiceLatencyTracker.markUserTurnStart()
                 ConversationMemory.recordTurn(MemoryRole.USER, text)
-                resetProactiveTimer()
                 val detected = LanguageDetector.detectLanguage(text)
                 if (detected != "UNKNOWN") {
                     _detectedLanguage.value = detected
@@ -218,7 +186,7 @@ object VoiceSessionManager {
             override fun onToolCall(id: String, name: String, args: JSONObject) {
                 if (sessionEpoch.get() != currentEpoch) return
                 _state.value = NovaOrbState.THINKING
-                _statusText.value = "Working on it for Boss..."
+                _statusText.value = "Working on it..."
 
                 if (name == "build_website") {
                     val forgePrompt = args.optString("prompt", "")
@@ -234,7 +202,7 @@ object VoiceSessionManager {
                     if (sessionEpoch.get() == currentEpoch) {
                         client?.sendToolResponse(id, name, result)
                         _state.value = NovaOrbState.LISTENING
-                        _statusText.value = "Listening to Boss..."
+                        _statusText.value = "Listening..."
                     }
                 }
             }
@@ -248,10 +216,9 @@ object VoiceSessionManager {
                 }
                 audioIO?.flushPlayback()
                 _state.value = NovaOrbState.LISTENING
-                _statusText.value = "Listening to Boss..."
+                _statusText.value = "Listening..."
                 _amplitude.value = 0f
                 VoiceLatencyTracker.markTurnComplete()
-                resetProactiveTimer()
             }
 
             override fun onInterrupted() {
@@ -263,12 +230,11 @@ object VoiceSessionManager {
                 }
                 audioIO?.flushPlayback()
                 _state.value = NovaOrbState.LISTENING
-                _statusText.value = "Listening to Boss..."
+                _statusText.value = "Listening..."
                 _amplitude.value = 0f
             }
 
             override fun onError(message: String) {
-                
                 if (sessionEpoch.get() != currentEpoch) return
                 _lastError.value = message
                 if (_isActive.value) {
@@ -329,7 +295,7 @@ object VoiceSessionManager {
     fun toggleMute() {
         val next = !_muted.value
         _muted.value = next
-        _statusText.value = if (next) "Microphone muted" else "Listening to Boss..."
+        _statusText.value = if (next) "Microphone muted" else "Listening..."
     }
 
     fun stop() {
@@ -339,8 +305,6 @@ object VoiceSessionManager {
         reconnectJob = null
         silenceWatchdogJob?.cancel()
         silenceWatchdogJob = null
-        proactiveJob?.cancel()
-        proactiveJob = null
 
         client?.disconnect()
         client = null
@@ -358,4 +322,11 @@ object VoiceSessionManager {
         _vadActive.value = false
         _muted.value = false
     }
+}    fun announceNotification(appName: String, title: String, text: String) {
+        if (!_isActive.value) return
+        scope.launch {
+            client?.sendTextTrigger(
+                "[NOTIFICATION_ALERT] Boss received a notification from $appName. Sender: $title, Message: $text. Inform Boss softly."
+            )
+        }
 }
