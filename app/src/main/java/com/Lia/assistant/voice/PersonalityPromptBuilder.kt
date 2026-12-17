@@ -1,7 +1,7 @@
-package com.lia.assistant.voice
+package com.Lia.assistant.voice
 
-import com.lia.assistant.data.LanguagePreference
-import com.lia.assistant.data.Personality
+import com.Lia.assistant.data.LanguagePreference
+import com.Lia.assistant.data.Personality
 
 object PersonalityPromptBuilder {
 
