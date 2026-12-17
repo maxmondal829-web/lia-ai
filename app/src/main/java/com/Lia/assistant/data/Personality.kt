@@ -43,10 +43,13 @@ enum class Personality(
         systemInstruction = "Personality: Companion. Be deeply empathetic, supportive, and a patient listener for everyday thoughts and personal moments."
     );
 
-    companion object {
-        fun fromName(name: String?): Personality {
-            if (name.isNullOrBlank()) return GF_MODE
-            return entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: GF_MODE
+        companion object {
+        fun fromString(value: String?): Personality {
+            if (value.isNullOrBlank()) return GF_MODE
+            return entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: GF_MODE
         }
+
+        fun fromName(name: String?): Personality = fromString(name)
     }
 }
+
