@@ -19,8 +19,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.lia.assistant.ui.theme.LocalNovaReducedMotion
-import com.lia.assistant.voice.NovaOrbState
+import com.Lia.assistant.ui.theme.LocalNovaReducedMotion
+import com.Lia.assistant.voice.NovaOrbState
 import kotlin.math.sin
 
 enum class LiaAvatarMode(val label: String, val hairMain: Color, val hairHighlight: Color, val eyeColor: Color) {
