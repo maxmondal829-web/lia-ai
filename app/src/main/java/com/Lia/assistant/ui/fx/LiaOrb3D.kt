@@ -1,4 +1,4 @@
-package com.lia.assistant.ui.fx
+package com.Lia.assistant.ui.fx
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
