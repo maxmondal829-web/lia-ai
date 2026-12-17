@@ -1,10 +1,8 @@
-package com.lia.assistant.action
+package com.Lia.assistant.action
 
 import android.content.Context
-import android.media.AudioManager
-import android.view.KeyEvent
-import com.lia.assistant.agent.NovaAccessibilityService
-import kotlinx.coroutines.delay
+import com.Lia.assistant.agent.NovaAccessibilityService
+import com.Lia.assistant.license.AccessKeyManager
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -13,58 +11,38 @@ object ActionExecutor {
     suspend fun execute(context: Context, toolName: String, args: JSONObject): JSONObject {
         val result = JSONObject()
 
+        // Licensing check
+        if (!AccessKeyManager.isAccessGranted()) {
+            result.put("status", "error")
+            result.put("action", "license_required")
+            result.put("message", "A valid access key is required to use this direct capability. Please enter your access key in Profile Settings.")
+            return result
+        }
+
         when (toolName) {
-            "control_music" -> {
+                        "control_music" -> {
                 val command = args.optString("command", "PLAY_PAUSE").uppercase().trim()
-                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
                 val keyCode = when (command) {
-                    "PLAY", "PAUSE", "PLAY_PAUSE", "STOP" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
-                    "NEXT", "FORWARD", "SKIP" -> KeyEvent.KEYCODE_MEDIA_NEXT
-                    "PREVIOUS", "BACK", "PREV" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
-                    else -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                    "PLAY", "PAUSE", "PLAY_PAUSE", "STOP" -> android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                    "NEXT", "FORWARD", "SKIP" -> android.view.KeyEvent.KEYCODE_MEDIA_NEXT
+                    "PREVIOUS", "BACK", "PREV" -> android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                    else -> android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
                 }
-                audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-                audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+                audioManager.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, keyCode))
+                audioManager.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, keyCode))
                 result.put("status", "success")
                 result.put("action", "music_$command")
             }
 
             "control_volume" -> {
                 val direction = args.optString("direction", "UP").uppercase().trim()
-                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
                 when (direction) {
-                    "UP", "INCREASE", "HIGH" -> {
-                        repeat(2) {
-                            audioManager.adjustStreamVolume(
-                                AudioManager.STREAM_MUSIC,
-                                AudioManager.ADJUST_RAISE,
-                                AudioManager.FLAG_SHOW_UI
-                            )
-                        }
-                    }
-                    "DOWN", "DECREASE", "LOW" -> {
-                        repeat(2) {
-                            audioManager.adjustStreamVolume(
-                                AudioManager.STREAM_MUSIC,
-                                AudioManager.ADJUST_LOWER,
-                                AudioManager.FLAG_SHOW_UI
-                            )
-                        }
-                    }
-                    "MUTE" -> {
-                        audioManager.adjustStreamVolume(
-                            AudioManager.STREAM_MUSIC,
-                            AudioManager.ADJUST_MUTE,
-                            AudioManager.FLAG_SHOW_UI
-                        )
-                    }
-                    "UNMUTE" -> {
-                        audioManager.adjustStreamVolume(
-                            AudioManager.STREAM_MUSIC,
-                            AudioManager.ADJUST_UNMUTE,
-                            AudioManager.FLAG_SHOW_UI
-                        )
-                    }
+                    "UP", "INCREASE", "HIGH" -> repeat(2) { audioManager.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_RAISE, android.media.AudioManager.FLAG_SHOW_UI) }
+                    "DOWN", "DECREASE", "LOW" -> repeat(2) { audioManager.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_LOWER, android.media.AudioManager.FLAG_SHOW_UI) }
+                    "MUTE" -> audioManager.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_MUTE, android.media.AudioManager.FLAG_SHOW_UI)
+                    "UNMUTE" -> audioManager.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_UNMUTE, android.media.AudioManager.FLAG_SHOW_UI)
                 }
                 result.put("status", "success")
                 result.put("action", "volume_$direction")
@@ -74,21 +52,18 @@ object ActionExecutor {
                 val colorOrAction = args.optString("action", "ON").trim()
                 val apps = InstalledAppLabelCache.get(context)
                 val pkg = AppLauncher.findApp("LotusLamp X", apps) ?: AppLauncher.findApp("LotusLamp", apps)
-                if (pkg == null) {
+                if (pkg != null) {
+                    AppLauncher.launch(context, pkg)
+                    kotlinx.coroutines.delay(1800L)
+                    NovaAccessibilityService.instance?.tapText(colorOrAction)
+                    result.put("status", "success")
+                    result.put("action", "rgb_light_$colorOrAction")
+                } else {
                     result.put("status", "error")
-                    result.put("message", "LotusLamp X app is not installed on Boss's phone.")
-                    return result
+                    result.put("message", "LotusLamp X app not found.")
                 }
-                AppLauncher.launch(context, pkg)
-                delay(1800L)
-                val service = NovaAccessibilityService.instance
-                if (service != null && colorOrAction.isNotEmpty()) {
-                    service.tapText(colorOrAction)
-                }
-                result.put("status", "success")
-                result.put("action", "rgb_light_$colorOrAction")
             }
-
+            
             "open_app" -> {
                 val appName = args.optString("app_name", "").trim()
                 if (appName.isEmpty()) {
@@ -127,9 +102,9 @@ object ActionExecutor {
 
                 when (val lookup = ContactResolver.lookup(context, query)) {
                     is ContactLookupResult.Found -> {
-                        val cellStatus = CommIntents.placeCall(context, lookup.phoneNumber)
+                        val callStatus = CommIntents.placeCall(context, lookup.phoneNumber)
                         result.put("status", "success")
-                        result.put("action", cellStatus)
+                        result.put("action", callStatus)
                         result.put("contact", lookup.displayName)
                         result.put("number", lookup.phoneNumber)
                     }
@@ -170,6 +145,7 @@ object ActionExecutor {
                     CommIntents.openSmsComposer(context, phoneNumber, messageText)
                 }
 
+                // If accessibility service is active, auto-tap Send
                 val service = NovaAccessibilityService.instance
                 val finalStatus = if (service != null && status == "composer_opened") {
                     service.autoTapSend(isWhatsApp)
@@ -187,7 +163,7 @@ object ActionExecutor {
                 if (service == null) {
                     result.put("status", "error")
                     result.put("action", "accessibility_not_enabled")
-                    result.put("message", "Accessibility Service is not enabled.")
+                    result.put("message", "Accessibility Service is not enabled. Please enable Lia AI in Accessibility Settings.")
                 } else {
                     val elements = service.readScreen()
                     result.put("status", "success")
@@ -222,7 +198,7 @@ object ActionExecutor {
                     result.put("status", "error")
                     result.put("action", "accessibility_not_enabled")
                 } else {
-                                       val res = service.typeText(text)
+                    val res = service.typeText(text)
                     result.put("status", if (res == "typed") "success" else "error")
                     result.put("action", res)
                 }
@@ -269,6 +245,7 @@ object ActionExecutor {
                 result.put("status", "success")
                 result.put("task_id", "task_${System.currentTimeMillis()}")
                 result.put("action", "social_task_queued")
+                result.put("message", "Social agent initialized. Confirmation will be requested before publishing.")
             }
 
             "social_media_task_control" -> {
@@ -299,4 +276,3 @@ object ActionExecutor {
         return result
     }
 }
-
