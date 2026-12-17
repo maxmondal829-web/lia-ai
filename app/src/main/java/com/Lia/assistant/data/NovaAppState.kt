@@ -1,8 +1,8 @@
 package com.Lia.assistant.data
 
 import android.content.Context
-import com.lia.assistant.data.LanguagePreference
-import com.lia.assistant.data.Personality
+import com.Lia.assistant.data.LanguagePreference
+import com.Lia.assistant.data.Personality
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
