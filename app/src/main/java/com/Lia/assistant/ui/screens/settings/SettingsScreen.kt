@@ -182,12 +182,15 @@ fun SettingsScreen(
                     icon = Icons.Default.Language,
                     onClick = {
                         // Cycle languages
-                        val nextLang = when (appState.language) {
-                            LanguagePreference.AUTO -> LanguagePreference.HINDI
-                            LanguagePreference.HINDI -> LanguagePreference.HINGLISH
-                            LanguagePreference.HINGLISH -> LanguagePreference.ENGLISH
-                            LanguagePreference.ENGLISH -> LanguagePreference.AUTO
-                        }
+                                            val nextLang = when (appState.language) {
+                        LanguagePreference.AUTO -> LanguagePreference.BENGALI
+                        LanguagePreference.BENGALI -> LanguagePreference.BANGLISH
+                        LanguagePreference.BANGLISH -> LanguagePreference.HINDI
+                        LanguagePreference.HINDI -> LanguagePreference.HINGLISH
+                        LanguagePreference.HINGLISH -> LanguagePreference.ENGLISH
+                        LanguagePreference.ENGLISH -> LanguagePreference.AUTO
+                    }
+
                         appState.applyLanguage(context, nextLang)
                     }
                 )
