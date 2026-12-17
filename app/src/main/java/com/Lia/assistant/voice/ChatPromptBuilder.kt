@@ -18,12 +18,15 @@ object ChatPromptBuilder {
 
         sections.add(personality.systemInstruction)
 
-        val langPolicy = when (language) {
-            LanguagePreference.AUTO -> "Language Policy: Match the language of the user's message (Hindi, Hinglish, or English) naturally."
+                val langPolicy = when (language) {
+            LanguagePreference.AUTO -> "Language Policy: Match the language of the user's message (Bengali, Banglish, Hindi, Hinglish, or English)."
+            LanguagePreference.BENGALI -> "Language Policy: Always respond in sweet, natural Bengali (বাংলা)."
+            LanguagePreference.BANGLISH -> "Language Policy: Always respond in natural conversational Banglish."
             LanguagePreference.HINDI -> "Language Policy: Always respond in natural Hindi."
             LanguagePreference.HINGLISH -> "Language Policy: Always respond in natural conversational Hinglish."
             LanguagePreference.ENGLISH -> "Language Policy: Always respond in clear, expressive English."
         }
+
         sections.add(langPolicy)
 
         sections.add(
