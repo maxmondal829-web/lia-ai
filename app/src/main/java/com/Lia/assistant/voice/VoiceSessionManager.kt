@@ -172,7 +172,7 @@ object VoiceSessionManager {
                 if (sessionEpoch.get() != currentEpoch) return
                 VoiceLatencyTracker.markUserTurnStart()
                 ConversationMemory.recordTurn(MemoryRole.USER, text)
-                val detected = LanguageDetector.detectLanguage(text)
+                val detected = "AUTO"
                 if (detected != "UNKNOWN") {
                     _detectedLanguage.value = detected
                 }
@@ -329,4 +329,5 @@ object VoiceSessionManager {
                 "[NOTIFICATION_ALERT] Boss received a notification from $appName. Sender: $title, Message: $text. Inform Boss softly."
             )
         }
+}
 }
