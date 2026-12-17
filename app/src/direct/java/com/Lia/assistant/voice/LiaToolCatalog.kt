@@ -1,14 +1,38 @@
 package com.lia.assistant.voice
 
 import org.json.JSONArray
+import org.json.JSONObject
 
 object LiaToolCatalog {
+
+    private fun functionDecl(
+        name: String,
+        description: String,
+        params: Map<String, String> = emptyMap(),
+        required: List<String> = emptyList()
+    ): JSONObject {
+        val props = JSONObject()
+        for ((k, v) in params) {
+            props.put(k, JSONObject().put("type", "STRING").put("description", v))
+        }
+        val parameters = JSONObject()
+            .put("type", "OBJECT")
+            .put("properties", props)
+        if (required.isNotEmpty()) {
+            parameters.put("required", JSONArray(required))
+        }
+        return JSONObject()
+            .put("name", name)
+            .put("description", description)
+            .put("parameters", parameters)
+    }
+
     fun declarations(): JSONArray {
         val array = JSONArray()
 
         // Music, Volume & RGB Light controls
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "control_music",
                 description = "Controls the phone's music player (play, pause, next song, previous song).",
                 params = mapOf("command" to "One of: PLAY, PAUSE, NEXT, PREVIOUS"),
@@ -17,7 +41,7 @@ object LiaToolCatalog {
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "control_volume",
                 description = "Increases, decreases, mutes, or unmutes the phone's media volume.",
                 params = mapOf("direction" to "One of: UP, DOWN, MUTE, UNMUTE"),
@@ -26,7 +50,7 @@ object LiaToolCatalog {
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "control_rgb_light",
                 description = "Controls RGB LED lights using the LotusLamp X app (turns lights ON/OFF or changes colors like Red, Blue, Green, Pink).",
                 params = mapOf("action" to "Button label or color name to tap inside LotusLamp X (e.g., ON, OFF, Red, Blue, Green)"),
@@ -36,7 +60,7 @@ object LiaToolCatalog {
 
         // Base tools
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "open_app",
                 description = "Opens an installed application on the phone by its name.",
                 params = mapOf("app_name" to "The name of the app to launch (e.g. YouTube, WhatsApp, Instagram)"),
@@ -45,7 +69,7 @@ object LiaToolCatalog {
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "call_contact",
                 description = "Places a voice call to a phone contact by name or direct number.",
                 params = mapOf("contact_name" to "The contact name or phone number to call"),
@@ -54,7 +78,7 @@ object LiaToolCatalog {
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "message_contact",
                 description = "Prepares and sends a message to a contact in SMS or WhatsApp.",
                 params = mapOf(
@@ -67,7 +91,7 @@ object LiaToolCatalog {
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "build_website",
                 description = "Launches the Website Forge to design, code, and animate a complete website based on a description.",
                 params = mapOf("prompt" to "Detailed description of the website to build"),
@@ -77,14 +101,14 @@ object LiaToolCatalog {
 
         // Screen accessibility tools
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "read_screen",
                 description = "Inspects and returns visible elements, labels, and text on the current screen."
             )
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "tap_text",
                 description = "Taps a visible UI element containing the specified text or label.",
                 params = mapOf("text" to "Text or label of the button or element to tap"),
@@ -93,7 +117,7 @@ object LiaToolCatalog {
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "type_text",
                 description = "Types text into the currently focused or active input field.",
                 params = mapOf("text" to "Text to type into the active field"),
@@ -102,7 +126,7 @@ object LiaToolCatalog {
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "scroll_screen",
                 description = "Scrolls the current screen forward or backward.",
                 params = mapOf("direction" to "Direction to scroll: 'forward' (down) or 'backward' (up)"),
@@ -111,14 +135,14 @@ object LiaToolCatalog {
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "go_back",
                 description = "Performs the system Back action on the phone."
             )
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "go_home",
                 description = "Performs the system Home action on the phone."
             )
@@ -126,7 +150,7 @@ object LiaToolCatalog {
 
         // Visual Agent Tools
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "execute_social_media_task",
                 description = "Navigates and executes actions on Instagram or Facebook.",
                 params = mapOf(
@@ -142,7 +166,7 @@ object LiaToolCatalog {
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "social_media_task_control",
                 description = "Controls an active social media task.",
                 params = mapOf(
@@ -154,7 +178,7 @@ object LiaToolCatalog {
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "execute_whatsapp_task",
                 description = "Performs WhatsApp tasks such as reading chats, sending messages, or muting notifications.",
                 params = mapOf(
@@ -169,7 +193,7 @@ object LiaToolCatalog {
         )
 
         array.put(
-            GeminiToolUtils.functionDecl(
+            functionDecl(
                 name = "whatsapp_task_control",
                 description = "Controls or confirms an active WhatsApp task.",
                 params = mapOf(
