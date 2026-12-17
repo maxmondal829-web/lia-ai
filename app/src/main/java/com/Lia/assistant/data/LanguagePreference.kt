@@ -1,4 +1,4 @@
-package com.lia.assistant.data
+package com.Lia.assistant.data
 
 enum class LanguagePreference(val displayName: String, val description: String) {
     AUTO("Auto-detect", "Follows Bengali, Banglish, Hindi, Hinglish or English"),
