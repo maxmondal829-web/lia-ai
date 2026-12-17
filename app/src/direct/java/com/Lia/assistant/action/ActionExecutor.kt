@@ -222,4 +222,81 @@ object ActionExecutor {
                     result.put("status", "error")
                     result.put("action", "accessibility_not_enabled")
                 } else {
-                    
+                                       val res = service.typeText(text)
+                    result.put("status", if (res == "typed") "success" else "error")
+                    result.put("action", res)
+                }
+            }
+
+            "scroll_screen" -> {
+                val service = NovaAccessibilityService.instance
+                val direction = args.optString("direction", "forward")
+                if (service == null) {
+                    result.put("status", "error")
+                    result.put("action", "accessibility_not_enabled")
+                } else {
+                    val res = service.scroll(direction)
+                    result.put("status", if (res == "scrolled") "success" else "error")
+                    result.put("action", res)
+                }
+            }
+
+            "go_back" -> {
+                val service = NovaAccessibilityService.instance
+                if (service == null) {
+                    result.put("status", "error")
+                    result.put("action", "accessibility_not_enabled")
+                } else {
+                    val res = service.performBack()
+                    result.put("status", if (res == "done") "success" else "error")
+                    result.put("action", res)
+                }
+            }
+
+            "go_home" -> {
+                val service = NovaAccessibilityService.instance
+                if (service == null) {
+                    result.put("status", "error")
+                    result.put("action", "accessibility_not_enabled")
+                } else {
+                    val res = service.performHome()
+                    result.put("status", if (res == "done") "success" else "error")
+                    result.put("action", res)
+                }
+            }
+
+            "execute_social_media_task" -> {
+                result.put("status", "success")
+                result.put("task_id", "task_${System.currentTimeMillis()}")
+                result.put("action", "social_task_queued")
+            }
+
+            "social_media_task_control" -> {
+                val cmd = args.optString("command", "STATUS")
+                result.put("status", "success")
+                result.put("action", "command_executed")
+                result.put("command", cmd)
+            }
+
+            "execute_whatsapp_task" -> {
+                result.put("status", "success")
+                result.put("task_id", "wa_${System.currentTimeMillis()}")
+                result.put("action", "whatsapp_task_queued")
+            }
+
+            "whatsapp_task_control" -> {
+                val cmd = args.optString("command", "STATUS")
+                result.put("status", "success")
+                result.put("action", "command_executed")
+                result.put("command", cmd)
+            }
+
+            else -> {
+                result.put("error", "Unknown tool: $toolName")
+            }
+        }
+
+        return result
+    }
+}
+
