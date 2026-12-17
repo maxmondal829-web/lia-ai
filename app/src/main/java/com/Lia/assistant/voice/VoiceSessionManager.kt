@@ -172,7 +172,7 @@ object VoiceSessionManager {
                 if (sessionEpoch.get() != currentEpoch) return
                 VoiceLatencyTracker.markUserTurnStart()
                 ConversationMemory.recordTurn(MemoryRole.USER, text)
-                val detected = LanguageDetector.detect(text)
+                val detected = LanguageDetector.detectLanguage(text)
                 if (detected != "UNKNOWN") {
                     _detectedLanguage.value = detected
                 }
