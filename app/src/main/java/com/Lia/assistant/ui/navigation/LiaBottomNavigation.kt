@@ -1,4 +1,4 @@
-package com.lia.assistant.ui.navigation
+package com.Lia.assistant.ui.navigation
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -30,10 +30,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.lia.assistant.ui.theme.LocalNovaColors
-import com.lia.assistant.ui.theme.depthSurface
-import com.lia.assistant.voice.NovaOrbState
-import com.lia.assistant.voice.VoiceSessionManager
+import com.Lia.assistant.ui.theme.LocalNovaColors
+import com.Lia.assistant.ui.theme.depthSurface
+import com.Lia.assistant.voice.NovaOrbState
+import com.Lia.assistant.voice.VoiceSessionManager
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
