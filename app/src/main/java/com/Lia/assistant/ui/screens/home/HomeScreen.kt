@@ -39,6 +39,7 @@ import com.Lia.assistant.ui.theme.SerifFontFamily
 import com.Lia.assistant.voice.NovaOrbState
 import com.Lia.assistant.voice.VoiceSessionManager
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 private data class LiaCharacterVariant(
@@ -46,8 +47,7 @@ private data class LiaCharacterVariant(
     val imageRes: Int,
     val wavePrimary: Color,
     val waveSecondary: Color,
-    val orbCore: Color,
-    val orbRing: Color
+    val swirlColors: List<Color>
 )
 
 private val LIA_VARIANTS = listOf(
@@ -56,48 +56,79 @@ private val LIA_VARIANTS = listOf(
         imageRes = R.drawable.lia_1,
         wavePrimary = Color(0xFF0EA5E9),
         waveSecondary = Color(0xFF6366F1),
-        orbCore = Color(0xFF38BDF8),
-        orbRing = Color(0xFFA855F7)
+        swirlColors = listOf(
+            Color(0xFF38BDF8),
+            Color(0xFF818CF8),
+            Color(0xFF2DD4BF),
+            Color(0xFFC084FC),
+            Color(0xFF38BDF8)
+        )
     ),
     LiaCharacterVariant(
         name = "Silver White Lia",
         imageRes = R.drawable.lia_2,
         wavePrimary = Color(0xFF06B6D4),
         waveSecondary = Color(0xFF3B82F6),
-        orbCore = Color(0xFF22D3EE),
-        orbRing = Color(0xFF818CF8)
+        swirlColors = listOf(
+            Color(0xFF22D3EE),
+            Color(0xFF60A5FA),
+            Color(0xFFA78BFA),
+            Color(0xFF67E8F9),
+            Color(0xFF22D3EE)
+        )
     ),
     LiaCharacterVariant(
         name = "Emerald Blue Lia",
         imageRes = R.drawable.lia_3,
         wavePrimary = Color(0xFF0EA5E9),
         waveSecondary = Color(0xFF10B981),
-        orbCore = Color(0xFF10B981),
-        orbRing = Color(0xFF34D399)
+        swirlColors = listOf(
+            Color(0xFF10B981),
+            Color(0xFF38BDF8),
+            Color(0xFF34D399),
+            Color(0xFF6366F1),
+            Color(0xFF10B981)
+        )
     ),
     LiaCharacterVariant(
         name = "Crystal Blue Lia",
         imageRes = R.drawable.lia_4,
         wavePrimary = Color(0xFF3B82F6),
         waveSecondary = Color(0xFF8B5CF6),
-        orbCore = Color(0xFF60A5FA),
-        orbRing = Color(0xFFC084FC)
+        swirlColors = listOf(
+            Color(0xFF60A5FA),
+            Color(0xFFC084FC),
+            Color(0xFF22D3EE),
+            Color(0xFF818CF8),
+            Color(0xFF60A5FA)
+        )
     ),
     LiaCharacterVariant(
         name = "Neon Pink Lia",
         imageRes = R.drawable.lia_5,
         wavePrimary = Color(0xFFEC4899),
         waveSecondary = Color(0xFF8B5CF6),
-        orbCore = Color(0xFFF472B6),
-        orbRing = Color(0xFF38BDF8)
+        swirlColors = listOf(
+            Color(0xFFF43F5E),
+            Color(0xFFD946EF),
+            Color(0xFF38BDF8),
+            Color(0xFFF472B6),
+            Color(0xFFF43F5E)
+        )
     ),
     LiaCharacterVariant(
         name = "Rainbow Aura Lia",
         imageRes = R.drawable.lia_6,
         wavePrimary = Color(0xFFF59E0B),
         waveSecondary = Color(0xFFEC4899),
-        orbCore = Color(0xFF34D399),
-        orbRing = Color(0xFFF43F5E)
+        swirlColors = listOf(
+            Color(0xFFFBBF24),
+            Color(0xFF34D399),
+            Color(0xFF38BDF8),
+            Color(0xFFA855F7),
+            Color(0xFFF43F5E),
+            Color(0xFFFBBF24)
+        )
     )
 )
 
@@ -113,12 +144,12 @@ fun HomeScreen(
     var variantIndex by remember { mutableIntStateOf(0) }
     val currentVariant = LIA_VARIANTS[variantIndex % LIA_VARIANTS.size]
 
-    val infiniteTransition = rememberInfiniteTransition(label = "lia_home_anim")
+    val infiniteTransition = rememberInfiniteTransition(label = "lia_plasma_anim")
     val orbRotation by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6500, easing = LinearEasing),
+            animation = tween(durationMillis = 5500, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "orb_spin"
@@ -131,6 +162,15 @@ fun HomeScreen(
             repeatMode = RepeatMode.Restart
         ),
         label = "wave_flow"
+    )
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "orb_pulse"
     )
     val breatheOffset by infiniteTransition.animateFloat(
         initialValue = -3f,
@@ -153,7 +193,7 @@ fun HomeScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // 1. Top Header (Menu + LIA AI + Settings)
+        // 1. Top Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -217,7 +257,7 @@ fun HomeScreen(
             modifier = Modifier.padding(horizontal = 18.dp)
         )
 
-        // 2. Full-Width Seamless Anime Character + Aurora Waves + Rotating 3D Orb
+        // 2. Borderless Anime Lia + Aurora Waves + Rotating 3D Plasma Vortex Orb
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -244,7 +284,7 @@ fun HomeScreen(
                 drawAuroraWaves(w, h * 0.68f, wavePhase, currentVariant)
             }
 
-            // Borderless Seamless Character Image (Soft Radial + Bottom Masking)
+                        // Borderless Seamless Character Image
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -255,7 +295,6 @@ fun HomeScreen(
                     .clickable { variantIndex = (variantIndex + 1) % LIA_VARIANTS.size }
                     .drawWithContent {
                         drawContent()
-                        // Radial edge vignette so no square border is ever visible
                         drawRect(
                             brush = Brush.radialGradient(
                                 colors = listOf(
@@ -265,10 +304,9 @@ fun HomeScreen(
                                     bgDark
                                 ),
                                 center = Offset(size.width * 0.5f, size.height * 0.42f),
-                                                                radius = size.width * 0.52f
+                                radius = size.width * 0.52f
                             )
                         )
-                        // Bottom mask to hide static orb in image and blend into live rotating orb
                         drawRect(
                             brush = Brush.verticalGradient(
                                 colors = listOf(
@@ -334,83 +372,21 @@ fun HomeScreen(
                 )
             }
 
-            // 3. Rotating 3D Glowing Energy Orb at Bottom Center
+            // 3. Rotating 3D Plasma Energy Swirl Orb
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .size(122.dp)
+                    .size(132.dp)
                     .clip(CircleShape)
                     .clickable { navController.navigate("voice") },
                 contentAlignment = Alignment.Center
             ) {
-                val activeBoost = if (orbState == NovaOrbState.SPEAKING) 1f + amplitude * 0.25f else 1f
+                val voiceBoost = if (orbState == NovaOrbState.SPEAKING) 1f + amplitude * 0.25f else pulseScale
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val r = (size.minDimension / 2f) * 0.86f * activeBoost
-                    val center = Offset(size.width / 2f, size.height / 2f)
-
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                currentVariant.orbCore.copy(alpha = 0.62f),
-                                currentVariant.orbRing.copy(alpha = 0.30f),
-                                Color.Transparent
-                            ),
-                            center = center,
-                            radius = r * 1.18f
-                        ),
-                        radius = r * 1.18f,
-                        center = center
-                    )
-
-                    rotate(degrees = orbRotation, pivot = center) {
-                        drawArc(
-                            brush = Brush.sweepGradient(
-                                listOf(
-                                    currentVariant.orbCore,
-                                    currentVariant.orbRing,
-                                    Color.White,
-                                    currentVariant.orbCore
-                                )
-                            ),
-                            startAngle = 0f,
-                            sweepAngle = 295f,
-                            useCenter = false,
-                            topLeft = Offset(center.x - r * 0.85f, center.y - r * 0.85f),
-                            size = Size(r * 1.7f, r * 1.7f),
-                            style = Stroke(width = 6.5f, cap = StrokeCap.Round)
-                        )
-                    }
-
-                    rotate(degrees = -orbRotation * 1.45f, pivot = center) {
-                        drawArc(
-                            brush = Brush.sweepGradient(
-                                listOf(
-                                    Color.White,
-                                    currentVariant.orbCore,
-                                    currentVariant.orbRing
-                                )
-                            ),
-                            startAngle = 45f,
-                            sweepAngle = 240f,
-                            useCenter = false,
-                            topLeft = Offset(center.x - r * 0.62f, center.y - r * 0.62f),
-                            size = Size(r * 1.24f, r * 1.24f),
-                            style = Stroke(width = 4.5f, cap = StrokeCap.Round)
-                        )
-                    }
-
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.95f),
-                                currentVariant.orbCore.copy(alpha = 0.80f),
-                                currentVariant.orbRing.copy(alpha = 0.48f)
-                            ),
-                            center = Offset(center.x - r * 0.15f, center.y - r * 0.15f),
-                            radius = r * 0.65f
-                        ),
-                        radius = r * 0.58f,
-                        center = center
+                    drawPlasmaSwirlOrb(
+                        rotation = orbRotation,
+                        scale = voiceBoost,
+                        swirlColors = currentVariant.swirlColors
                     )
                 }
             }
@@ -446,7 +422,7 @@ fun HomeScreen(
                                 .width(2.dp)
                                 .height(hVal.dp)
                                 .clip(CircleShape)
-                                .background(currentVariant.orbCore.copy(alpha = 0.88f))
+                                .background(currentVariant.swirlColors.first().copy(alpha = 0.9f))
                         )
                     }
                 }
@@ -470,7 +446,7 @@ fun HomeScreen(
                     Icon(
                         imageVector = Icons.Default.AutoAwesome,
                         contentDescription = null,
-                        tint = currentVariant.orbCore,
+                        tint = currentVariant.swirlColors.first(),
                         modifier = Modifier.size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -493,7 +469,7 @@ fun HomeScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
-                                                contentDescription = "Send",
+                        contentDescription = "Send",
                         tint = Color.White,
                         modifier = Modifier.size(15.dp)
                     )
@@ -512,7 +488,7 @@ fun HomeScreen(
                     subtitle = "Get instant answers",
                     icon = Icons.Default.ChatBubbleOutline,
                     borderColor = currentVariant.wavePrimary.copy(alpha = 0.45f),
-                    iconTint = currentVariant.orbCore,
+                    iconTint = currentVariant.swirlColors.first(),
                     modifier = Modifier.weight(1f),
                     onClick = { navController.navigate("chat") }
                 )
@@ -521,7 +497,7 @@ fun HomeScreen(
                     subtitle = "Photos into sketches",
                     icon = Icons.Default.Image,
                     borderColor = currentVariant.waveSecondary.copy(alpha = 0.45f),
-                    iconTint = currentVariant.orbRing,
+                    iconTint = currentVariant.swirlColors[1],
                     modifier = Modifier.weight(1f),
                     onClick = { navController.navigate("chat") }
                 )
@@ -530,13 +506,114 @@ fun HomeScreen(
                     subtitle = "Notes, code, content",
                     icon = Icons.Default.Description,
                     borderColor = currentVariant.wavePrimary.copy(alpha = 0.45f),
-                    iconTint = currentVariant.orbCore,
+                    iconTint = currentVariant.swirlColors.first(),
                     modifier = Modifier.weight(1f),
                     onClick = { navController.navigate("chat") }
                 )
             }
         }
     }
+}
+
+private fun DrawScope.drawPlasmaSwirlOrb(
+    rotation: Float,
+    scale: Float,
+    swirlColors: List<Color>
+) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+    val baseRadius = (size.minDimension / 2f) * 0.80f * scale
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                swirlColors[0].copy(alpha = 0.55f),
+                swirlColors[1].copy(alpha = 0.25f),
+                Color.Transparent
+            ),
+            center = center,
+            radius = baseRadius * 1.24f
+        ),
+        radius = baseRadius * 1.24f,
+        center = center
+    )
+
+    rotate(degrees = rotation, pivot = center) {
+        drawCircle(
+            brush = Brush.sweepGradient(
+                colors = swirlColors.map { it.copy(alpha = 0.82f) },
+                center = center
+            ),
+            radius = baseRadius * 0.88f,
+            center = center
+        )
+    }
+
+    rotate(degrees = rotation * 1.35f, pivot = center) {
+        for (i in 0 until 6) {
+            val armAngle = (i * 60f) * (PI / 180f)
+            val armColor = swirlColors[i % swirlColors.size]
+            val path = Path().apply {
+                moveTo(center.x, center.y)
+                val cp1x = center.x + cos(armAngle + 0.55).toFloat() * (baseRadius * 0.48f)
+                val cp1y = center.y + sin(armAngle + 0.55).toFloat() * (baseRadius * 0.48f)
+                val endX = center.x + cos(armAngle + 1.35).toFloat() * (baseRadius * 0.84f)
+                val endY = center.y + sin(armAngle + 1.35).toFloat() * (baseRadius * 0.84f)
+                quadraticTo(cp1x, cp1y, endX, endY)
+            }
+            drawPath(
+                path = path,
+                color = armColor.copy(alpha = 0.88f),
+                style = Stroke(width = 7.5f, cap = StrokeCap.Round)
+            )
+            drawPath(
+                path = path,
+                color = Color.White.copy(alpha = 0.65f),
+                style = Stroke(width = 2.5f, cap = StrokeCap.Round)
+            )
+        }
+    }
+
+    rotate(degrees = -rotation * 1.8f, pivot = center) {
+        for (i in 0 until 4) {
+            val startDeg = i * 90f
+            drawArc(
+                color = Color.White.copy(alpha = 0.55f),
+                startAngle = startDeg,
+                sweepAngle = 55f,
+                useCenter = false,
+                topLeft = Offset(center.x - baseRadius * 0.58f, center.y - baseRadius * 0.58f),
+                size = Size(baseRadius * 1.16f, baseRadius * 1.16f),
+                style = Stroke(width = 4f, cap = StrokeCap.Round)
+            )
+        }
+    }
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.96f),
+                swirlColors[0].copy(alpha = 0.70f),
+                Color.Transparent
+            ),
+            center = center,
+            radius = baseRadius * 0.45f
+        ),
+        radius = baseRadius * 0.45f,
+        center = center
+    )
+
+    drawCircle(
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.75f),
+                swirlColors[0].copy(alpha = 0.35f),
+                swirlColors[1].copy(alpha = 0.65f)
+            )
+        ),
+        radius = baseRadius * 0.88f,
+        center = center,
+        style = Stroke(width = 2.5f)
+    )
 }
 
 @Composable
