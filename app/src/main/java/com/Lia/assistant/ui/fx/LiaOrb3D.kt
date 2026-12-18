@@ -25,6 +25,9 @@ fun LiaOrb3D(
     state: NovaOrbState = NovaOrbState.IDLE,
     amplitude: Float = 0f,
     size: Dp = 200.dp,
+        style: Any? = null,
+    assistantName: String = "Lia",
+    
     modifier: Modifier = Modifier
 ) {
     val reducedMotion = LocalNovaReducedMotion.current
