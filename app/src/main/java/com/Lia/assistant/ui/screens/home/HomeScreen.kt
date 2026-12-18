@@ -2,6 +2,7 @@ package com.Lia.assistant.ui.screens.home
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,27 +26,25 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.Lia.assistant.R
 import com.Lia.assistant.data.NovaAppState
 import com.Lia.assistant.ui.components.AccessKeyBanner
-import com.Lia.assistant.ui.theme.LocalNovaColors
 import com.Lia.assistant.ui.theme.SerifFontFamily
 import com.Lia.assistant.voice.NovaOrbState
 import com.Lia.assistant.voice.VoiceSessionManager
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 
 private data class LiaCharacterVariant(
     val name: String,
-    val hairMain: Color,
-    val hairHighlight: Color,
-    val hairShadow: Color,
-    val eyeColor: Color,
+    val imageRes: Int,
     val wavePrimary: Color,
     val waveSecondary: Color,
     val orbCore: Color,
@@ -55,10 +54,7 @@ private data class LiaCharacterVariant(
 private val LIA_VARIANTS = listOf(
     LiaCharacterVariant(
         name = "Golden Blonde Lia",
-        hairMain = Color(0xFFF3D59B),
-        hairHighlight = Color(0xFFFFF5DF),
-        hairShadow = Color(0xFFC59B57),
-        eyeColor = Color(0xFF38BDF8),
+        imageRes = R.drawable.lia_1,
         wavePrimary = Color(0xFF0EA5E9),
         waveSecondary = Color(0xFF6366F1),
         orbCore = Color(0xFF38BDF8),
@@ -66,10 +62,7 @@ private val LIA_VARIANTS = listOf(
     ),
     LiaCharacterVariant(
         name = "Silver White Lia",
-        hairMain = Color(0xFFE2E8F0),
-        hairHighlight = Color(0xFFFFFFFF),
-        hairShadow = Color(0xFF94A3B8),
-        eyeColor = Color(0xFF38BDF8),
+        imageRes = R.drawable.lia_2,
         wavePrimary = Color(0xFF06B6D4),
         waveSecondary = Color(0xFF3B82F6),
         orbCore = Color(0xFF22D3EE),
@@ -77,10 +70,7 @@ private val LIA_VARIANTS = listOf(
     ),
     LiaCharacterVariant(
         name = "Emerald Blue Lia",
-        hairMain = Color(0xFF7DD3FC),
-        hairHighlight = Color(0xFFE0F2FE),
-        hairShadow = Color(0xFF0284C7),
-        eyeColor = Color(0xFF2563EB),
+        imageRes = R.drawable.lia_3,
         wavePrimary = Color(0xFF0EA5E9),
         waveSecondary = Color(0xFF10B981),
         orbCore = Color(0xFF10B981),
@@ -88,10 +78,7 @@ private val LIA_VARIANTS = listOf(
     ),
     LiaCharacterVariant(
         name = "Crystal Blue Lia",
-        hairMain = Color(0xFF60A5FA),
-        hairHighlight = Color(0xFFDBEAFE),
-        hairShadow = Color(0xFF1D4ED8),
-        eyeColor = Color(0xFF3B82F6),
+        imageRes = R.drawable.lia_4,
         wavePrimary = Color(0xFF3B82F6),
         waveSecondary = Color(0xFF8B5CF6),
         orbCore = Color(0xFF60A5FA),
@@ -99,10 +86,7 @@ private val LIA_VARIANTS = listOf(
     ),
     LiaCharacterVariant(
         name = "Neon Pink Lia",
-        hairMain = Color(0xFF93C5FD),
-        hairHighlight = Color(0xFFEFF6FF),
-        hairShadow = Color(0xFF2563EB),
-        eyeColor = Color(0xFF3B82F6),
+        imageRes = R.drawable.lia_5,
         wavePrimary = Color(0xFFEC4899),
         waveSecondary = Color(0xFF8B5CF6),
         orbCore = Color(0xFFF472B6),
@@ -110,10 +94,7 @@ private val LIA_VARIANTS = listOf(
     ),
     LiaCharacterVariant(
         name = "Rainbow Aura Lia",
-        hairMain = Color(0xFF7DD3FC),
-        hairHighlight = Color(0xFFF0F9FF),
-        hairShadow = Color(0xFF0369A1),
-        eyeColor = Color(0xFF2563EB),
+        imageRes = R.drawable.lia_6,
         wavePrimary = Color(0xFFF59E0B),
         waveSecondary = Color(0xFFEC4899),
         orbCore = Color(0xFF34D399),
@@ -127,7 +108,6 @@ fun HomeScreen(
     appState: NovaAppState,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalNovaColors.current
     val orbState by VoiceSessionManager.state.collectAsState()
     val amplitude by VoiceSessionManager.amplitude.collectAsState()
 
@@ -139,7 +119,7 @@ fun HomeScreen(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 7000, easing = LinearEasing),
+            animation = tween(durationMillis = 6500, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "orb_spin"
@@ -148,16 +128,16 @@ fun HomeScreen(
         initialValue = 0f,
         targetValue = (2f * PI).toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4500, easing = LinearEasing),
+            animation = tween(durationMillis = 4200, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "wave_flow"
     )
     val breatheOffset by infiniteTransition.animateFloat(
-        initialValue = -4f,
-        targetValue = 4f,
+        initialValue = -3f,
+        targetValue = 3f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 2500, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "breathe"
@@ -235,218 +215,98 @@ fun HomeScreen(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
         )
 
-        // Hero Anime Lia Character + Aurora Waves + Rotating 3D Glowing Orb
+        // Realistic Anime Lia Image + Aurora Waves + Rotating 3D Glowing Orb
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(370.dp),
+                .height(380.dp),
             contentAlignment = Alignment.Center
         ) {
-            // Character Canvas (Tap character to switch between 6 looks)
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable { variantIndex = (variantIndex + 1) % LIA_VARIANTS.size }
-            ) {
+            // 1. Aurora Silk Waves & Ambient Glow behind Character
+            Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
-                val cx = w * 0.5f
-                val cy = h * 0.43f + breatheOffset
-
-                // 1. Ambient Background Glow
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            currentVariant.wavePrimary.copy(alpha = 0.28f),
+                            currentVariant.wavePrimary.copy(alpha = 0.25f),
                             currentVariant.waveSecondary.copy(alpha = 0.12f),
                             Color.Transparent
                         ),
-                        center = Offset(cx, cy),
+                        center = Offset(w * 0.5f, h * 0.45f),
                         radius = w * 0.55f
                     ),
                     radius = w * 0.55f,
-                    center = Offset(cx, cy)
+                    center = Offset(w * 0.5f, h * 0.45f)
                 )
+                drawAuroraWaves(w, h * 0.65f, wavePhase, currentVariant)
+            }
 
-                // 2. Flowing Aurora Silk Waves (Left & Right)
-                drawAuroraWaves(w, h * 0.62f, wavePhase, currentVariant)
-                // 3. Gaming Chair Backrest behind Lia
-                drawRoundRect(
-                    color = Color(0xFF111827),
-                    topLeft = Offset(cx + w * 0.08f, cy - 35f),
-                    size = Size(w * 0.26f, h * 0.36f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(36f, 36f)
+            // 2. Your Uploaded Realistic Anime Character Image (Tap to switch 1..6)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 26.dp)
+                    .offset(y = breatheOffset.dp)
+                    .size(width = 250.dp, height = 265.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .clickable { variantIndex = (variantIndex + 1) % LIA_VARIANTS.size },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = currentVariant.imageRes),
+                    contentDescription = currentVariant.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
-                drawRoundRect(
-                    color = currentVariant.wavePrimary.copy(alpha = 0.35f),
-                    topLeft = Offset(cx + w * 0.08f, cy - 35f),
-                    size = Size(w * 0.26f, h * 0.36f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(36f, 36f),
-                    style = Stroke(width = 2.5f)
-                )
-
-                // 4. Back Long Flowing Anime Hair
-                val backHairPath = Path().apply {
-                    moveTo(cx - 110f, cy - 70f)
-                    cubicTo(cx - 175f, cy + 20f, cx - 190f, cy + 120f, cx - 130f, cy + 165f)
-                    lineTo(cx + 135f, cy + 165f)
-                    cubicTo(cx + 175f, cy + 110f, cx + 165f, cy + 10f, cx + 105f, cy - 70f)
-                    close()
-                }
-                drawPath(
-                    path = backHairPath,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(currentVariant.hairMain, currentVariant.hairShadow)
-                    )
-                )
-
-                // 5. Futuristic White-Silver Cyber Outfit
-                val torsoPath = Path().apply {
-                    moveTo(cx - 85f, cy + 55f)
-                    quadraticTo(cx, cy + 38f, cx + 95f, cy + 58f)
-                    lineTo(cx + 125f, cy + 165f)
-                    lineTo(cx - 110f, cy + 165f)
-                    close()
-                }
-                drawPath(
-                    path = torsoPath,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Color(0xFFF8FAFC), Color(0xFFCBD5E1))
-                    )
-                )
-                drawLine(
-                    color = currentVariant.wavePrimary,
-                    start = Offset(cx - 55f, cy + 62f),
-                    end = Offset(cx - 35f, cy + 145f),
-                    strokeWidth = 3f
-                )
-                drawLine(
-                    color = currentVariant.wavePrimary,
-                    start = Offset(cx + 68f, cy + 65f),
-                    end = Offset(cx + 85f, cy + 145f),
-                    strokeWidth = 3f
-                )
-
-                // 6. Anime Face & Neck
-                drawRect(
-                    color = Color(0xFFFAD7C8),
-                    topLeft = Offset(cx - 18f, cy + 22f),
-                    size = Size(36f, 34f)
-                )
-                val facePath = Path().apply {
-                    moveTo(cx - 54f, cy - 45f)
-                    cubicTo(cx - 56f, cy + 8f, cx - 28f, cy + 34f, cx, cy + 36f)
-                    cubicTo(cx + 28f, cy + 34f, cx + 56f, cy + 8f, cx + 54f, cy - 45f)
-                    close()
-                }
-                drawPath(path = facePath, color = Color(0xFFFFE4D6))
-
-                drawCircle(
-                    color = Color(0xFFF472B6).copy(alpha = 0.25f),
-                    radius = 14f,
-                    center = Offset(cx - 30f, cy + 6f)
-                )
-                drawCircle(
-                    color = Color(0xFFF472B6).copy(alpha = 0.25f),
-                    radius = 14f,
-                    center = Offset(cx + 30f, cy + 6f)
-                )
-
-                // 7. Expressive Anime Eyes & Smile
-                drawAnimeEye(Offset(cx - 24f, cy - 8f), currentVariant.eyeColor)
-                drawAnimeEye(Offset(cx + 24f, cy - 8f), currentVariant.eyeColor)
-
-                drawCircle(
-                    color = Color(0xFFD99B84),
-                    radius = 2.2f,
-                    center = Offset(cx, cy + 6f)
-                )
-                val smilePath = Path().apply {
-                    moveTo(cx - 11f, cy + 17f)
-                    quadraticTo(cx, cy + 24f, cx + 11f, cy + 17f)
-                }
-                drawPath(
-                    path = smilePath,
-                    color = Color(0xFFE11D48),
-                    style = Stroke(width = 2.6f, cap = StrokeCap.Round)
-                )
-
-                // 8. Front Hair Bangs & Blue Hair Clip
-                val bangsPath = Path().apply {
-                    moveTo(cx - 62f, cy - 30f)
-                    cubicTo(cx - 55f, cy - 92f, cx + 55f, cy - 92f, cx + 62f, cy - 30f)
-                    lineTo(cx + 42f, cy - 12f)
-                    lineTo(cx + 22f, cy - 32f)
-                    lineTo(cx + 4f, cy - 10f)
-                    lineTo(cx - 16f, cy - 32f)
-                    lineTo(cx - 38f, cy - 12f)
-                    close()
-                }
-                drawPath(
-                    path = bangsPath,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(currentVariant.hairHighlight, currentVariant.hairMain)
-                    )
-                )
-                drawCircle(
-                    color = Color(0xFF38BDF8),
-                    radius = 9f,
-                    center = Offset(cx + 48f, cy - 52f)
-                )
-                drawCircle(
-                    color = Color.White,
-                    radius = 4f,
-                    center = Offset(cx + 48f, cy - 52f)
-                )
-
-                // 9. Cute Resting Hand under Chin
-                drawOval(
-                    color = Color(0xFFFFE4D6),
-                    topLeft = Offset(cx - 34f, cy + 32f),
-                    size = Size(46f, 24f)
+                // Soft Bottom Vignette Blend into Dark Background
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                                                        Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Transparent,
+                                    Color(0xFF050814).copy(alpha = 0.85f)
+                                )
+                            )
+                        )
                 )
             }
 
             // Left Handwritten Note: "Hi, I'm LIA ♡"
-            Column(
+            Text(
+                text = "Hi,\nI'm\n${appState.assistantName.uppercase()}\n♡",
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 14.sp,
+                fontStyle = FontStyle.Italic,
+                lineHeight = 17.sp,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 26.dp, top = 36.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Hi,\nI'm\n${appState.assistantName.uppercase()}\n♡",
-                    color = Color.White.copy(alpha = 0.88f),
-                    fontSize = 14.sp,
-                    fontStyle = FontStyle.Italic,
-                    lineHeight = 17.sp
-                )
-            }
+                    .padding(start = 22.dp, top = 42.dp)
+            )
 
             // Right Handwritten Note: "Always Here For You ♡"
-            Column(
+            Text(
+                text = "Always\nHere\nFor You\n♡",
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 13.sp,
+                fontStyle = FontStyle.Italic,
+                lineHeight = 16.sp,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(end = 22.dp, top = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Always\nHere\nFor You\n♡",
-                    color = Color.White.copy(alpha = 0.88f),
-                    fontSize = 13.sp,
-                    fontStyle = FontStyle.Italic,
-                    lineHeight = 16.sp
-                )
-            }
+                    .padding(end = 18.dp, top = 28.dp)
+            )
 
-            // Character Switch Pill
+            // Character Variant Switch Pill
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 4.dp)
+                    .padding(top = 2.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF0F172A).copy(alpha = 0.72f))
-                    .border(1.dp, currentVariant.wavePrimary.copy(alpha = 0.5f), CircleShape)
+                    .background(Color(0xFF0F172A).copy(alpha = 0.82f))
+                    .border(1.dp, currentVariant.wavePrimary.copy(alpha = 0.6f), CircleShape)
                     .clickable { variantIndex = (variantIndex + 1) % LIA_VARIANTS.size }
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             ) {
@@ -457,7 +317,7 @@ fun HomeScreen(
                 )
             }
 
-            // Rotating 3D Glowing Energy Orb
+            // 3. Rotating 3D Glowing Energy Orb at Bottom Center
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -474,8 +334,8 @@ fun HomeScreen(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                currentVariant.orbCore.copy(alpha = 0.55f),
-                                currentVariant.orbRing.copy(alpha = 0.25f),
+                                currentVariant.orbCore.copy(alpha = 0.58f),
+                                currentVariant.orbRing.copy(alpha = 0.28f),
                                 Color.Transparent
                             ),
                             center = center,
@@ -496,7 +356,7 @@ fun HomeScreen(
                                 )
                             ),
                             startAngle = 0f,
-                            sweepAngle = 290f,
+                            sweepAngle = 295f,
                             useCenter = false,
                             topLeft = Offset(center.x - r * 0.85f, center.y - r * 0.85f),
                             size = Size(r * 1.7f, r * 1.7f),
@@ -504,9 +364,9 @@ fun HomeScreen(
                         )
                     }
 
-                    rotate(degrees = -orbRotation * 1.4f, pivot = center) {
+                    rotate(degrees = -orbRotation * 1.45f, pivot = center) {
                         drawArc(
-                                                        brush = Brush.sweepGradient(
+                            brush = Brush.sweepGradient(
                                 listOf(
                                     Color.White,
                                     currentVariant.orbCore,
@@ -525,8 +385,8 @@ fun HomeScreen(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = 0.9f),
-                                currentVariant.orbCore.copy(alpha = 0.75f),
+                                Color.White.copy(alpha = 0.92f),
+                                currentVariant.orbCore.copy(alpha = 0.78f),
                                 currentVariant.orbRing.copy(alpha = 0.45f)
                             ),
                             center = Offset(center.x - r * 0.15f, center.y - r * 0.15f),
@@ -541,7 +401,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // "Tap to Talk" + Mini Waveform
+        // "Tap to Talk" + Mini Audio Waveform
         Column(
             modifier = Modifier.clickable { navController.navigate("voice") },
             horizontalAlignment = Alignment.CenterHorizontally
@@ -643,7 +503,7 @@ fun HomeScreen(
                 subtitle = "Photos into sketches",
                 icon = Icons.Default.Image,
                 borderColor = currentVariant.waveSecondary.copy(alpha = 0.45f),
-                iconTint = currentVariant.orbRing,
+                                iconTint = currentVariant.orbRing,
                 modifier = Modifier.weight(1f),
                 onClick = { navController.navigate("chat") }
             )
@@ -735,37 +595,3 @@ private fun DrawScope.drawAuroraWaves(
         )
     }
 }
-
-private fun DrawScope.drawAnimeEye(center: Offset, irisColor: Color) {
-    drawOval(
-        color = Color.White,
-        topLeft = Offset(center.x - 13f, center.y - 9f),
-        size = Size(26f, 18f)
-    )
-    drawCircle(
-        brush = Brush.verticalGradient(listOf(Color(0xFF0F172A), irisColor, Color(0xFFBAE6FD))),
-        radius = 8f,
-        center = center
-    )
-    drawCircle(
-        color = Color(0xFF020617),
-        radius = 4f,
-        center = center
-    )
-    drawCircle(
-        color = Color.White,
-        radius = 2.6f,
-        center = Offset(center.x - 3f, center.y - 3f)
-    )
-    drawArc(
-        color = Color(0xFF1E293B),
-        startAngle = 190f,
-        sweepAngle = 160f,
-        useCenter = false,
-        topLeft = Offset(center.x - 14f, center.y - 10f),
-        size = Size(28f, 18f),
-        style = Stroke(width = 3f, cap = StrokeCap.Round)
-    )
-}
-
-                
