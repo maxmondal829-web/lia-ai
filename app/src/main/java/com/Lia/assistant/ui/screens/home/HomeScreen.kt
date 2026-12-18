@@ -1,55 +1,125 @@
 package com.Lia.assistant.ui.screens.home
 
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.Lia.assistant.data.NovaAppState
 import com.Lia.assistant.ui.components.AccessKeyBanner
-import com.Lia.assistant.ui.components.NovaButton
-import com.Lia.assistant.ui.components.NovaButtonType
-import com.Lia.assistant.ui.components.NovaGlassCard
-import com.Lia.assistant.ui.fx.LiaOrb3D
-import com.Lia.assistant.ui.fx.NovaOrbStyle
 import com.Lia.assistant.ui.theme.LocalNovaColors
 import com.Lia.assistant.ui.theme.SerifFontFamily
-import com.Lia.assistant.ui.theme.nightSky
+import com.Lia.assistant.voice.NovaOrbState
 import com.Lia.assistant.voice.VoiceSessionManager
-import java.util.Calendar
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+private data class LiaCharacterVariant(
+    val name: String,
+    val hairMain: Color,
+    val hairHighlight: Color,
+    val hairShadow: Color,
+    val eyeColor: Color,
+    val wavePrimary: Color,
+    val waveSecondary: Color,
+    val orbCore: Color,
+    val orbRing: Color
+)
+
+private val LIA_VARIANTS = listOf(
+    LiaCharacterVariant(
+        name = "Golden Blonde Lia",
+        hairMain = Color(0xFFF3D59B),
+        hairHighlight = Color(0xFFFFF5DF),
+        hairShadow = Color(0xFFC59B57),
+        eyeColor = Color(0xFF38BDF8),
+        wavePrimary = Color(0xFF0EA5E9),
+        waveSecondary = Color(0xFF6366F1),
+        orbCore = Color(0xFF38BDF8),
+        orbRing = Color(0xFFA855F7)
+    ),
+    LiaCharacterVariant(
+        name = "Silver White Lia",
+        hairMain = Color(0xFFE2E8F0),
+        hairHighlight = Color(0xFFFFFFFF),
+        hairShadow = Color(0xFF94A3B8),
+        eyeColor = Color(0xFF38BDF8),
+        wavePrimary = Color(0xFF06B6D4),
+        waveSecondary = Color(0xFF3B82F6),
+        orbCore = Color(0xFF22D3EE),
+        orbRing = Color(0xFF818CF8)
+    ),
+    LiaCharacterVariant(
+        name = "Emerald Blue Lia",
+        hairMain = Color(0xFF7DD3FC),
+        hairHighlight = Color(0xFFE0F2FE),
+        hairShadow = Color(0xFF0284C7),
+        eyeColor = Color(0xFF2563EB),
+        wavePrimary = Color(0xFF0EA5E9),
+        waveSecondary = Color(0xFF10B981),
+        orbCore = Color(0xFF10B981),
+        orbRing = Color(0xFF34D399)
+    ),
+    LiaCharacterVariant(
+        name = "Crystal Blue Lia",
+        hairMain = Color(0xFF60A5FA),
+        hairHighlight = Color(0xFFDBEAFE),
+        hairShadow = Color(0xFF1D4ED8),
+        eyeColor = Color(0xFF3B82F6),
+        wavePrimary = Color(0xFF3B82F6),
+        waveSecondary = Color(0xFF8B5CF6),
+        orbCore = Color(0xFF60A5FA),
+        orbRing = Color(0xFFC084FC)
+    ),
+    LiaCharacterVariant(
+        name = "Neon Pink Lia",
+        hairMain = Color(0xFF93C5FD),
+        hairHighlight = Color(0xFFEFF6FF),
+        hairShadow = Color(0xFF2563EB),
+        eyeColor = Color(0xFF3B82F6),
+        wavePrimary = Color(0xFFEC4899),
+        waveSecondary = Color(0xFF8B5CF6),
+        orbCore = Color(0xFFF472B6),
+        orbRing = Color(0xFF38BDF8)
+    ),
+    LiaCharacterVariant(
+        name = "Rainbow Aura Lia",
+        hairMain = Color(0xFF7DD3FC),
+        hairHighlight = Color(0xFFF0F9FF),
+        hairShadow = Color(0xFF0369A1),
+        eyeColor = Color(0xFF2563EB),
+        wavePrimary = Color(0xFFF59E0B),
+        waveSecondary = Color(0xFFEC4899),
+        orbCore = Color(0xFF34D399),
+        orbRing = Color(0xFFF43F5E)
+    )
+)
 
 @Composable
 fun HomeScreen(
@@ -61,186 +131,144 @@ fun HomeScreen(
     val orbState by VoiceSessionManager.state.collectAsState()
     val amplitude by VoiceSessionManager.amplitude.collectAsState()
 
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val orbSize = screenWidth * 0.55f
+    var variantIndex by remember { mutableIntStateOf(0) }
+    val currentVariant = LIA_VARIANTS[variantIndex % LIA_VARIANTS.size]
 
-    val calendar = Calendar.getInstance()
-    val hour = calendar.get(Calendar.HOUR_OF_DAY)
-    val greetingPrefix = when (hour) {
-        in 5..11 -> "Good morning"
-        in 12..16 -> "Good afternoon"
-        in 17..21 -> "Good evening"
-        else -> "Welcome back"
-    }
-
-    val trySayingQueries = listOf(
-        "\"Lia, ek cafe ki website banao\"",
-        "\"Call Mummy\"",
-        "\"Open YouTube and search music\"",
-        "\"What's the weather like today?\""
+    val infiniteTransition = rememberInfiniteTransition(label = "lia_home_anim")
+    val orbRotation by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 7000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "orb_spin"
+    )
+    val wavePhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "wave_flow"
+    )
+    val breatheOffset by infiniteTransition.animateFloat(
+        initialValue = -4f,
+        targetValue = 4f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "breathe"
     )
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .nightSky()
+            .background(Color(0xFF050814))
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 100.dp),
+            .padding(bottom = 110.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Top Header
+        // Top Header (Menu + LIA AI + Settings)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceGlass),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SmartToy,
-                        contentDescription = "Logo",
-                        tint = colors.accent,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF10172A))
+                    .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(12.dp))
+                    .clickable { navController.navigate("chat") },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Menu,
+                    contentDescription = "Menu",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = appState.assistantName,
-                    fontFamily = SerifFontFamily,
+                    text = appState.assistantName.uppercase() + " AI",
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 3.sp,
+                    color = Color.White
+                )
+                Text(
+                    text = "YOUR AI ASSISTANT",
+                    fontSize = 8.sp,
+                    letterSpacing = 2.5.sp,
+                    color = Color(0xFF94A3B8)
                 )
             }
 
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
-                    .background(colors.surfaceGlass)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF10172A))
+                    .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(12.dp))
                     .clickable { navController.navigate("profile") },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Profile",
-                    tint = colors.textPrimary,
-                    modifier = Modifier.size(22.dp)
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Settings",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
 
-        // Direct Access Key Banner (if not active in direct flavor)
         AccessKeyBanner(
             onActivateClick = { navController.navigate("profile") },
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Time-based greeting in Serif font
-        Text(
-            text = "$greetingPrefix, ${appState.userName}",
-            fontFamily = SerifFontFamily,
-            fontSize = 28.sp,
-            color = colors.textPrimary
-        )
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // Hero 3D Orb (~55% screen width)
+        // Hero Anime Lia Character + Aurora Waves + Rotating 3D Glowing Orb
         Box(
             modifier = Modifier
-                .size(orbSize)
-                .clickable { navController.navigate("voice") },
+                .fillMaxWidth()
+                .height(370.dp),
             contentAlignment = Alignment.Center
         ) {
-            LiaOrb3D(
-                state = orbState,
-                size = orbSize,
-                amplitude = amplitude,
-                style = NovaOrbStyle.fromString(appState.orbStyle),
-                assistantName = appState.assistantName
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = "Tap me to talk",
-            fontFamily = SerifFontFamily,
-            fontSize = 15.sp,
-            color = colors.textSecondary
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Floating action pills: Talk & Type
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            NovaButton(
-                text = "Talk",
-                onClick = { navController.navigate("voice") },
-                type = NovaButtonType.PRIMARY,
-                icon = Icons.Default.Mic
-            )
-            NovaButton(
-                text = "Type",
-                onClick = { navController.navigate("chat") },
-                type = NovaButtonType.SECONDARY
-            )
-        }
-
-        Spacer(modifier = Modifier.height(36.dp))
-
-        // "Try saying" 3D tilted cards row
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "TRY SAYING",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
-                color = colors.accent,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-            )
-
-            Row(
+            // Character Canvas (Tap character to switch between 6 looks)
+            Canvas(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    .fillMaxSize()
+                    .clickable { variantIndex = (variantIndex + 1) % LIA_VARIANTS.size }
             ) {
-                trySayingQueries.forEachIndexed { idx, query ->
-                    NovaGlassCard(
-                        modifier = Modifier
-                            .width(220.dp)
-                            .graphicsLayer {
-                                rotationY = if (idx % 2 == 0) -4f else 4f
-                                cameraDistance = 12f * density
-                            }
-                            .clickable {
-                                navController.navigate("chat")
-                            }
-                    ) {
-                        Text(
-                            text = query,
-                            fontSize = 14.sp,
-                            color = colors.textPrimary,
-                            lineHeight = 20.sp
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
+                val w = size.width
+                val h = size.height
+                val cx = w * 0.5f
+                val cy = h * 0.43f + breatheOffset
+
+                // 1. Ambient Background Glow
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            currentVariant.wavePrimary.copy(alpha = 0.28f),
+                            currentVariant.waveSecondary.copy(alpha = 0.12f),
+                            Color.Transparent
+                        ),
+                        center = Offset(cx, cy),
+                        radius = w * 0.55f
+                    ),
+                    radius = w * 0.55f,
+                    center = Offset(cx, cy)
+                )
+
+                // 2. Flowing Aurora Silk Waves (Left & Right)
+                drawAuroraWaves(w, h * 0.62f, wavePhase, currentVariant)
+
+                
