@@ -7,10 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
@@ -20,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
@@ -143,25 +142,28 @@ fun HomeScreen(
         label = "breathe"
     )
 
+    val bgDark = Color(0xFF050814)
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF050814))
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 110.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .background(bgDark)
+            .statusBarsPadding()
+            .padding(bottom = 86.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Top Header (Menu + LIA AI + Settings)
+        // 1. Top Header (Menu + LIA AI + Settings)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(horizontal = 18.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(38.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFF10172A))
                     .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(12.dp))
@@ -172,14 +174,14 @@ fun HomeScreen(
                     imageVector = Icons.Default.Menu,
                     contentDescription = "Menu",
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = appState.assistantName.uppercase() + " AI",
-                    fontSize = 20.sp,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 3.sp,
                     color = Color.White
@@ -194,7 +196,7 @@ fun HomeScreen(
 
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(38.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFF10172A))
                     .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(12.dp))
@@ -205,98 +207,113 @@ fun HomeScreen(
                     imageVector = Icons.Default.Settings,
                     contentDescription = "Settings",
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
         }
 
         AccessKeyBanner(
             onActivateClick = { navController.navigate("profile") },
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
+            modifier = Modifier.padding(horizontal = 18.dp)
         )
 
-        // Realistic Anime Lia Image + Aurora Waves + Rotating 3D Glowing Orb
+        // 2. Full-Width Seamless Anime Character + Aurora Waves + Rotating 3D Orb
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(380.dp),
+                .weight(1f),
             contentAlignment = Alignment.Center
         ) {
-            // 1. Aurora Silk Waves & Ambient Glow behind Character
+            // Aurora Silk Waves & Ambient Glow
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            currentVariant.wavePrimary.copy(alpha = 0.25f),
-                            currentVariant.waveSecondary.copy(alpha = 0.12f),
+                            currentVariant.wavePrimary.copy(alpha = 0.28f),
+                            currentVariant.waveSecondary.copy(alpha = 0.14f),
                             Color.Transparent
                         ),
                         center = Offset(w * 0.5f, h * 0.45f),
-                        radius = w * 0.55f
+                        radius = w * 0.6f
                     ),
-                    radius = w * 0.55f,
+                    radius = w * 0.6f,
                     center = Offset(w * 0.5f, h * 0.45f)
                 )
-                drawAuroraWaves(w, h * 0.65f, wavePhase, currentVariant)
+                drawAuroraWaves(w, h * 0.68f, wavePhase, currentVariant)
             }
 
-            // 2. Your Uploaded Realistic Anime Character Image (Tap to switch 1..6)
+            // Borderless Seamless Character Image (Soft Radial + Bottom Masking)
             Box(
                 modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.84f)
                     .align(Alignment.TopCenter)
-                    .padding(top = 26.dp)
+                    .padding(top = 24.dp)
                     .offset(y = breatheOffset.dp)
-                    .size(width = 250.dp, height = 265.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .clickable { variantIndex = (variantIndex + 1) % LIA_VARIANTS.size },
-                contentAlignment = Alignment.Center
+                    .clickable { variantIndex = (variantIndex + 1) % LIA_VARIANTS.size }
+                    .drawWithContent {
+                        drawContent()
+                        // Radial edge vignette so no square border is ever visible
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Transparent,
+                                    bgDark.copy(alpha = 0.85f),
+                                    bgDark
+                                ),
+                                center = Offset(size.width * 0.5f, size.height * 0.42f),
+                                                                radius = size.width * 0.52f
+                            )
+                        )
+                        // Bottom mask to hide static orb in image and blend into live rotating orb
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Transparent,
+                                    bgDark.copy(alpha = 0.92f),
+                                    bgDark
+                                ),
+                                startY = size.height * 0.52f,
+                                endY = size.height
+                            )
+                        )
+                    },
+                contentAlignment = Alignment.TopCenter
             ) {
                 Image(
                     painter = painterResource(id = currentVariant.imageRes),
                     contentDescription = currentVariant.name,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize()
-                )
-                // Soft Bottom Vignette Blend into Dark Background
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                                                        Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color.Transparent,
-                                    Color(0xFF050814).copy(alpha = 0.85f)
-                                )
-                            )
-                        )
                 )
             }
 
             // Left Handwritten Note: "Hi, I'm LIA ♡"
             Text(
                 text = "Hi,\nI'm\n${appState.assistantName.uppercase()}\n♡",
-                color = Color.White.copy(alpha = 0.9f),
-                fontSize = 14.sp,
+                color = Color.White.copy(alpha = 0.92f),
+                fontSize = 13.sp,
                 fontStyle = FontStyle.Italic,
-                lineHeight = 17.sp,
+                lineHeight = 16.sp,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 22.dp, top = 42.dp)
+                    .padding(start = 20.dp, top = 38.dp)
             )
 
             // Right Handwritten Note: "Always Here For You ♡"
             Text(
                 text = "Always\nHere\nFor You\n♡",
-                color = Color.White.copy(alpha = 0.9f),
-                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.92f),
+                fontSize = 12.sp,
                 fontStyle = FontStyle.Italic,
-                lineHeight = 16.sp,
+                lineHeight = 15.sp,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(end = 18.dp, top = 28.dp)
+                    .padding(end = 18.dp, top = 26.dp)
             )
 
             // Character Variant Switch Pill
@@ -305,8 +322,8 @@ fun HomeScreen(
                     .align(Alignment.TopCenter)
                     .padding(top = 2.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF0F172A).copy(alpha = 0.82f))
-                    .border(1.dp, currentVariant.wavePrimary.copy(alpha = 0.6f), CircleShape)
+                    .background(Color(0xFF0F172A).copy(alpha = 0.85f))
+                    .border(1.dp, currentVariant.wavePrimary.copy(alpha = 0.65f), CircleShape)
                     .clickable { variantIndex = (variantIndex + 1) % LIA_VARIANTS.size }
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             ) {
@@ -321,7 +338,7 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .size(134.dp)
+                    .size(122.dp)
                     .clip(CircleShape)
                     .clickable { navController.navigate("voice") },
                 contentAlignment = Alignment.Center
@@ -334,8 +351,8 @@ fun HomeScreen(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                currentVariant.orbCore.copy(alpha = 0.58f),
-                                currentVariant.orbRing.copy(alpha = 0.28f),
+                                currentVariant.orbCore.copy(alpha = 0.62f),
+                                currentVariant.orbRing.copy(alpha = 0.30f),
                                 Color.Transparent
                             ),
                             center = center,
@@ -360,7 +377,7 @@ fun HomeScreen(
                             useCenter = false,
                             topLeft = Offset(center.x - r * 0.85f, center.y - r * 0.85f),
                             size = Size(r * 1.7f, r * 1.7f),
-                            style = Stroke(width = 7f, cap = StrokeCap.Round)
+                            style = Stroke(width = 6.5f, cap = StrokeCap.Round)
                         )
                     }
 
@@ -378,16 +395,16 @@ fun HomeScreen(
                             useCenter = false,
                             topLeft = Offset(center.x - r * 0.62f, center.y - r * 0.62f),
                             size = Size(r * 1.24f, r * 1.24f),
-                            style = Stroke(width = 5f, cap = StrokeCap.Round)
+                            style = Stroke(width = 4.5f, cap = StrokeCap.Round)
                         )
                     }
 
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = 0.92f),
-                                currentVariant.orbCore.copy(alpha = 0.78f),
-                                currentVariant.orbRing.copy(alpha = 0.45f)
+                                Color.White.copy(alpha = 0.95f),
+                                currentVariant.orbCore.copy(alpha = 0.80f),
+                                currentVariant.orbRing.copy(alpha = 0.48f)
                             ),
                             center = Offset(center.x - r * 0.15f, center.y - r * 0.15f),
                             radius = r * 0.65f
@@ -399,123 +416,125 @@ fun HomeScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // "Tap to Talk" + Mini Audio Waveform
+        // 4. Bottom Controls (Tap to Talk + Search Pill + 3 Action Cards)
         Column(
-            modifier = Modifier.clickable { navController.navigate("voice") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "Tap to Talk",
-                fontFamily = SerifFontFamily,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.clickable { navController.navigate("voice") },
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                val bars = listOf(4, 7, 12, 6, 16, 8, 5, 14, 9, 5, 11, 6, 4)
-                bars.forEach { hVal ->
-                    Box(
-                        modifier = Modifier
-                            .width(2.dp)
-                            .height(hVal.dp)
-                            .clip(CircleShape)
-                            .background(currentVariant.orbCore.copy(alpha = 0.85f))
+                Text(
+                    text = "Tap to Talk",
+                    fontFamily = SerifFontFamily,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val bars = listOf(4, 7, 12, 6, 15, 8, 5, 13, 9, 5, 10, 6, 4)
+                    bars.forEach { hVal ->
+                        Box(
+                            modifier = Modifier
+                                .width(2.dp)
+                                .height(hVal.dp)
+                                .clip(CircleShape)
+                                .background(currentVariant.orbCore.copy(alpha = 0.88f))
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // "Ask me anything..." Search Pill
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF0E1528))
+                    .border(1.dp, currentVariant.wavePrimary.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                    .clickable { navController.navigate("chat") }
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = currentVariant.orbCore,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Ask me anything...",
+                        color = Color(0xFF94A3B8),
+                        fontSize = 13.sp
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(currentVariant.wavePrimary, currentVariant.waveSecondary)
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                                contentDescription = "Send",
+                        tint = Color.White,
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-        // "Ask me anything..." Search Pill
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xFF0E1528))
-                .border(1.dp, currentVariant.wavePrimary.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
-                .clickable { navController.navigate("chat") }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.AutoAwesome,
-                    contentDescription = null,
-                    tint = currentVariant.orbCore,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Ask me anything...",
-                    color = Color(0xFF94A3B8),
-                    fontSize = 14.sp
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(currentVariant.wavePrimary, currentVariant.waveSecondary)
-                        )
-                    ),
-                contentAlignment = Alignment.Center
+            // 3 Action Cards: Chat, Create Image, Write
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Send,
-                    contentDescription = "Send",
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp)
+                QuickFeatureCard(
+                    title = "Chat",
+                    subtitle = "Get instant answers",
+                    icon = Icons.Default.ChatBubbleOutline,
+                    borderColor = currentVariant.wavePrimary.copy(alpha = 0.45f),
+                    iconTint = currentVariant.orbCore,
+                    modifier = Modifier.weight(1f),
+                    onClick = { navController.navigate("chat") }
+                )
+                QuickFeatureCard(
+                    title = "Create Image",
+                    subtitle = "Photos into sketches",
+                    icon = Icons.Default.Image,
+                    borderColor = currentVariant.waveSecondary.copy(alpha = 0.45f),
+                    iconTint = currentVariant.orbRing,
+                    modifier = Modifier.weight(1f),
+                    onClick = { navController.navigate("chat") }
+                )
+                QuickFeatureCard(
+                    title = "Write",
+                    subtitle = "Notes, code, content",
+                    icon = Icons.Default.Description,
+                    borderColor = currentVariant.wavePrimary.copy(alpha = 0.45f),
+                    iconTint = currentVariant.orbCore,
+                    modifier = Modifier.weight(1f),
+                    onClick = { navController.navigate("chat") }
                 )
             }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // 3 Action Cards: Chat, Create Image, Write
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            QuickFeatureCard(
-                title = "Chat",
-                subtitle = "Get instant answers",
-                icon = Icons.Default.ChatBubbleOutline,
-                borderColor = currentVariant.wavePrimary.copy(alpha = 0.45f),
-                iconTint = currentVariant.orbCore,
-                modifier = Modifier.weight(1f),
-                onClick = { navController.navigate("chat") }
-            )
-            QuickFeatureCard(
-                title = "Create Image",
-                subtitle = "Photos into sketches",
-                icon = Icons.Default.Image,
-                borderColor = currentVariant.waveSecondary.copy(alpha = 0.45f),
-                                iconTint = currentVariant.orbRing,
-                modifier = Modifier.weight(1f),
-                onClick = { navController.navigate("chat") }
-            )
-            QuickFeatureCard(
-                title = "Write",
-                subtitle = "Notes, code, content",
-                icon = Icons.Default.Description,
-                borderColor = currentVariant.wavePrimary.copy(alpha = 0.45f),
-                iconTint = currentVariant.orbCore,
-                modifier = Modifier.weight(1f),
-                onClick = { navController.navigate("chat") }
-            )
         }
     }
 }
@@ -532,12 +551,12 @@ private fun QuickFeatureCard(
 ) {
     Column(
         modifier = modifier
-            .height(104.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .height(92.dp)
+            .clip(RoundedCornerShape(15.dp))
             .background(Color(0xFF0D1426))
-            .border(1.dp, borderColor, RoundedCornerShape(16.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(15.dp))
             .clickable(onClick = onClick)
-            .padding(10.dp),
+            .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -545,9 +564,9 @@ private fun QuickFeatureCard(
             imageVector = icon,
             contentDescription = title,
             tint = iconTint,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(20.dp)
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = title,
             color = Color.White,
@@ -572,7 +591,7 @@ private fun DrawScope.drawAuroraWaves(
 ) {
     for (layer in 0..4) {
         val wavePath = Path()
-        val amplitude = 24f + layer * 6f
+        val amplitude = 22f + layer * 5f
         val offsetPhase = phase + layer * 0.45f
         wavePath.moveTo(0f, baseY)
         var x = 0f
