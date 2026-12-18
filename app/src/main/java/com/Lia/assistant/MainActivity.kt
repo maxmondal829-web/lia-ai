@@ -1,4 +1,4 @@
-package com.lia.assistant
+package com.Lia.assistant
 
 import android.content.Intent
 import android.graphics.Color
