@@ -283,8 +283,7 @@ fun HomeScreen(
                 )
                 drawAuroraWaves(w, h * 0.68f, wavePhase, currentVariant)
             }
-
-                        // Borderless Seamless Character Image
+            // Borderless Seamless Character Image
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -372,7 +371,7 @@ fun HomeScreen(
                 )
             }
 
-                        // 3. Rotating 3D Plasma Energy Swirl Orb (Dynamic Color-Shifting when Speaking/Listening)
+            // 3. Rotating 3D Plasma Energy Swirl Orb
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -381,41 +380,15 @@ fun HomeScreen(
                     .clickable { navController.navigate("voice") },
                 contentAlignment = Alignment.Center
             ) {
-                val isTalkingOrListening = orbState == NovaOrbState.LISTENING ||
-                    orbState == NovaOrbState.SPEAKING ||
-                    orbState == NovaOrbState.THINKING
-
-                val activeSwirlColors = if (isTalkingOrListening) {
-                    val speed = if (orbState == NovaOrbState.SPEAKING) 2.2f else 1.2f
-                    val shift = (orbRotation * speed) % 360f
-                    listOf(
-                        Color.hsv(shift, 0.88f, 1f),
-                        Color.hsv((shift + 72f) % 360f, 0.88f, 1f),
-                        Color.hsv((shift + 144f) % 360f, 0.88f, 1f),
-                        Color.hsv((shift + 216f) % 360f, 0.88f, 1f),
-                        Color.hsv((shift + 288f) % 360f, 0.88f, 1f),
-                        Color.hsv(shift, 0.88f, 1f)
-                    )
-                } else {
-                    currentVariant.swirlColors
-                }
-
-                val voiceBoost = when (orbState) {
-                    NovaOrbState.SPEAKING -> 1.06f + amplitude * 0.28f
-                    NovaOrbState.LISTENING -> 1.04f + amplitude * 0.20f
-                    else -> pulseScale
-                }
-                val spinDegrees = if (isTalkingOrListening) orbRotation * 1.9f else orbRotation
-
+                val voiceBoost = if (orbState == NovaOrbState.SPEAKING) 1f + amplitude * 0.25f else pulseScale
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawPlasmaSwirlOrb(
-                        rotation = spinDegrees,
+                        rotation = orbRotation,
                         scale = voiceBoost,
-                        swirlColors = activeSwirlColors
+                        swirlColors = currentVariant.swirlColors
                     )
                 }
             }
-
         }
 
         // 4. Bottom Controls (Tap to Talk + Search Pill + 3 Action Cards)
@@ -717,3 +690,5 @@ private fun DrawScope.drawAuroraWaves(
         )
     }
 }
+
+            
